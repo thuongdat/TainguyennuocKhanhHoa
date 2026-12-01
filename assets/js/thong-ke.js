@@ -21,7 +21,7 @@ var CAC_LOP_CAN = ['luu_vuc', 'song_suoi', 'khai_thac', 'ao_ho',
                    'xa_thai', 'doan_song', 'ranh_gioi_xa',
                    /* Nam lop du lieu that bo sung, scripts/14 */
                    'quan_trac_dia_phuong', 'ao_ho_khong_san_lap', 'luu_luong',
-                   'vet_lu', 'sat_lo'];
+                   'vet_lu', 'sat_lo', 'vung_han_che_kt'];
 
 
 /* --------------------------------------------------------------------------
@@ -216,6 +216,7 @@ function ve_muc_bo_sung() {
   if (DL.ao_ho_khong_san_lap) ve_muc_ho_khong_san_lap();
   if (DL.luu_luong) ve_muc_luu_luong();
   if (DL.vet_lu && DL.sat_lo) ve_muc_thien_tai();
+  if (DL.vung_han_che_kt) ve_muc_hckt();
 }
 
 
@@ -489,6 +490,79 @@ function ve_muc_thien_tai() {
           var n = sl.filter(function (p) { return p.ten_song === c.label; }).length;
           return so(c.parsed.x) + ' m · ' + n + ' đoạn';
         } } },
+      },
+    }),
+  });
+}
+
+
+/* --------------------------------------------------------------------------
+   Vung han che khai thac nuoc duoi dat
+   Cac vung chong nhau theo tang chua nuoc, nen "tong dien tich" la tong theo
+   tang, KHONG phai dien tich mat dat bi han che. Ghi ro dieu do o the so.
+   -------------------------------------------------------------------------- */
+function ve_muc_hckt() {
+  var ds = loc('vung_han_che_kt');
+  var dt = tong(ds, 'dien_tich_km2');
+  var xa = {};
+  ds.forEach(function (p) { if (p.xa_phuong) xa[p.xa_phuong] = 1; });
+  var bang_tang = gom_nhom(ds, 'tang_chua_nuoc', 'dien_tich_km2');
+  var tang = Object.keys(bang_tang).sort(function (a, b) { return bang_tang[b] - bang_tang[a]; });
+
+  document.getElementById('hang-kpi-hckt').innerHTML = ''
+    + the_kpi('Vùng hạn chế khai thác', so(ds.length),
+              MA_LUU_VUC_LOC ? 'trong lưu vực đang chọn' : 'trên toàn tỉnh', '', 'that')
+    + the_kpi('Tổng diện tích', so_le(dt) + ' km²',
+              'cộng theo tầng, các vùng có thể chồng nhau', '', 'that')
+    + the_kpi('Xã, phường có vùng hạn chế', so(Object.keys(xa).length), 'đơn vị sau sắp xếp', '', 'that')
+    + the_kpi('Tầng chứa nước', so(tang.length), tang.join(', '), '', 'that');
+
+  ve_bieu_do('bd-hckt-tang', {
+    type: 'bar',
+    data: {
+      labels: tang,
+      datasets: [{ data: tang.map(function (k) { return bang_tang[k]; }),
+                   backgroundColor: tang.map(mau_tang_chua_nuoc), borderRadius: 3 }],
+    },
+    options: tuy_chon_chung({
+      scales: {
+        x: { grid: { display: false } },
+        y: { beginAtZero: true, ticks: { callback: function (v) { return so(v); } } },
+      },
+      plugins: {
+        legend: { display: false },
+        tooltip: { callbacks: { label: function (c) {
+          var n = ds.filter(function (p) { return p.tang_chua_nuoc === c.label; }).length;
+          return so_le(c.parsed.y) + ' km² · ' + n + ' vùng';
+        } } },
+      },
+    }),
+  });
+
+  /* Dien tich theo xa, chong theo tang; chi 15 xa lon nhat cho de doc */
+  var bang_xa = gom_nhom(ds, 'xa_phuong', 'dien_tich_km2');
+  var cac_xa = Object.keys(bang_xa).sort(function (a, b) { return bang_xa[b] - bang_xa[a]; })
+                 .slice(0, 15);
+  ve_bieu_do('bd-hckt-xa', {
+    type: 'bar',
+    data: {
+      labels: cac_xa,
+      datasets: tang.map(function (t) {
+        return {
+          label: t, backgroundColor: mau_tang_chua_nuoc(t), borderRadius: 2,
+          data: cac_xa.map(function (x) {
+            return tong(ds.filter(function (p) {
+              return (p.xa_phuong || '(không rõ)') === x && p.tang_chua_nuoc === t;
+            }), 'dien_tich_km2');
+          }),
+        };
+      }),
+    },
+    options: tuy_chon_chung({
+      indexAxis: 'y',
+      scales: {
+        x: { stacked: true, beginAtZero: true },
+        y: { stacked: true, grid: { display: false }, ticks: { font: { size: 10.5 } } },
       },
     }),
   });

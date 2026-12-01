@@ -146,12 +146,19 @@ python scripts/08_xuat_lo_khoan_ndd.py        # data/quan_trac_ndd.geojson, từ
 python scripts/09_chuan_hoa_ao_ho_khong_san_lap.py   # data/ao_ho_khong_san_lap.geojson
 python scripts/12_nap_ao_ho_kiem_ke.py        # data/ao_ho.geojson, từ Excel rà soát kiểm kê
 python scripts/13_nap_wqi_dia_phuong.py       # data/quan_trac_dia_phuong.geojson
-python scripts/14_nap_bo_sung_mapinfo.py      # 5 lớp từ bộ MapInfo bổ sung, xem dưới
+python scripts/14_nap_bo_sung_mapinfo.py      # 6 lớp từ bộ MapInfo bổ sung, xem dưới
 ```
 
 Script 14 đọc `CSDL/KHANHHOA_BS/KHANHHOA_BS/MAP/*.TAB` và ghi
 `quan_trac_dia_phuong`, `ao_ho_khong_san_lap`, `luu_luong`, `vet_lu`, `sat_lo`
-(`--lop <ma>` để chạy một lớp). Nó **thay chỗ** script 13 và 09 cho hai lớp đầu:
+(`--lop <ma>` để chạy một lớp). Lớp thứ sáu `vung_han_che_kt` (vùng hạn chế
+khai thác nước dưới đất) đọc `CSDL/KHANHHOA_BS/VUNG_HCKT/VUNG_HCKT/MAP/`, gộp
+`HC1_KH.TAB` (78 vùng, Khánh Hòa cũ) và `HCKT1_NT.TAB` (48 vùng, Ninh Thuận
+cũ). Các vùng **chồng nhau** theo tầng chứa nước nên tổng diện tích là tổng
+theo tầng. Cột `TT` trùng nên mã `HCKT-<nnn>` đánh theo dòng; cột `Tinh` của
+tệp NT thực chất là huyện cũ (ra `huyen_cu`); tệp NT không ghi loại vùng nên
+`loai_vung` **để trống theo quyết định của chủ đầu tư**, đừng tự điền. Script
+`make_valid` khoảng 23 vùng lỗi và đơn giản hóa hình học ~2 m để tệp còn 1,2 MB. Nó **thay chỗ** script 13 và 09 cho hai lớp đầu:
 chạy lại 13 hoặc 09 sẽ ghi đè kết quả của 14. Bốn điều về bộ tệp này:
 
 1. Hệ khai TM 108°15' nhưng datum `WGS84`, nên `set_crs(9217, allow_override=True)`.
@@ -552,6 +559,7 @@ Phải nắm rõ trước khi sửa bất cứ thứ gì liên quan đến số 
 | `data/ao_ho.geojson` | Vẫn là 51 hồ kiểu cũ của script 05 |
 | `data/quan_trac_dia_phuong.geojson` (111 vị trí WQI) | Dữ liệu thật, script 14 sinh 22/11/2026 |
 | `data/luu_luong.geojson` (14), `vet_lu.geojson` (61), `sat_lo.geojson` (30 đoạn) | Dữ liệu thật, script 14 sinh 22/11/2026 |
+| `data/vung_han_che_kt.geojson` (126 vùng hạn chế 1) | Dữ liệu thật, script 14 sinh 01/12/2026 |
 
 Dữ liệu mô phỏng do `scripts/00_tao_du_lieu_mau.py` sinh ra, mỗi đối tượng mang
 trường `nguon_dl` ghi rõ điều đó.

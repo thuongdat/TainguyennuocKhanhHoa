@@ -33,7 +33,23 @@ const MAU = {
   vet_lu_vua: '#f97316',    // 1 - 2 m
   vet_lu_cao: '#b91c1c',    // tren 2 m
   sat_lo: '#c2410c',
+  /* Vung han che khai thac nuoc duoi dat, to theo tang chua nuoc. Tong tim,
+     nau de khong lan voi nuoc mat (xanh) va sat lo (cam). */
+  hckt_q:    '#7c3aed',   // Q, Holocen-Pleistocen chua phan chia
+  hckt_qh:   '#c026d3',   // qh, Holocen
+  hckt_qhqp: '#9333ea',   // qh+qp
+  hckt_qplo: '#6d28d9',   // qp, Pleistocen
+  hckt_j:    '#92400e',   // j, Jura
+  hckt_n:    '#be123c',   // n, Neogen
+  hckt_khac: '#64748b',
 };
+
+/* Ma tang chua nuoc trong ban goc -> mau. Dung chung cho ban do va thong ke */
+function mau_tang_chua_nuoc(tcn) {
+  var bang = { 'Q': MAU.hckt_q, 'qh': MAU.hckt_qh, 'qh+qp': MAU.hckt_qhqp,
+               'qplo': MAU.hckt_qplo, 'j': MAU.hckt_j, 'n': MAU.hckt_n };
+  return bang[tcn] || MAU.hckt_khac;
+}
 
 /* Mau theo phan loai WQI, dung NGUYEN ma mau RGB cua bang o muc 1.4 Quyet dinh
    1460/QD-TCMT (ban goc: CSDL/dulieu_thuc/WQI_1460_QD-TCMT_428277.doc). Khoa la
@@ -235,6 +251,8 @@ const CAU_HINH = {
             'luu_luong'] },
     { ma: 'thien_tai', ten: 'Lũ lụt và sạt lở bờ sông', mo: true,
       lop: ['vet_lu', 'sat_lo'] },
+    { ma: 'nuoc_duoi_dat', ten: 'Nước dưới đất', mo: true,
+      lop: ['vung_han_che_kt'] },
   ],
 
   /* ---------------- Dinh nghia tung lop ---------------- */
@@ -976,6 +994,49 @@ const CAU_HINH = {
       cot_bang: ['ma', 'ten_song', 'bo_song', 'chieu_dai_m', 'thon', 'xa_phuong'],
       chu_giai: [
         { kieu: 'duong', mau: MAU.sat_lo, nhan: 'Đoạn bờ sông sạt lở', day: 5 },
+      ],
+    },
+
+    /* ===== Vung han che khai thac nuoc duoi dat (DU LIEU THAT, scripts/14) =====
+       Cac vung CHONG nhau: mot xa co vung o tang j va tang Q. Nhap chuot vao
+       cho chong se ra danh sach tha xuong, dung y do cua identify.js. */
+    vung_han_che_kt: {
+      ten: 'Vùng hạn chế khai thác nước dưới đất',
+      tep: 'vung_han_che_kt.geojson',
+      kieu: 'vung',
+      hien: true,
+      z: 405,
+      khoa: 'ma',
+      truong_nhan: 'ten_vung',
+      du_lieu_that: true,
+      mo_ta: 'Vùng hạn chế khai thác nước dưới đất (vùng hạn chế 1), khoanh theo tầng chứa nước',
+      kieu_ve: function (p) {
+        var mau = mau_tang_chua_nuoc(p.tang_chua_nuoc);
+        return { color: mau, weight: 1.4, opacity: 0.9,
+                 fillColor: mau, fillOpacity: 0.22 };
+      },
+      truong: [
+        { ma: 'ten_vung', ten: 'Tên vùng (xã, phường cũ)' },
+        { ma: 'xa_phuong', ten: 'Xã, phường (sau sắp xếp)' },
+        { ma: 'huyen_cu', ten: 'Huyện cũ' },
+        { ma: 'khu_vuc_cu', ten: 'Thuộc tỉnh cũ' },
+        { ma: 'cap_vung', ten: 'Cấp vùng hạn chế' },
+        { ma: 'loai_vung', ten: 'Loại vùng' },
+        { ma: 'tang_chua_nuoc', ten: 'Tầng chứa nước' },
+        { ma: 'do_sau_tu_m', ten: 'Độ sâu từ', dinh_dang: 'so_le', don_vi: 'm' },
+        { ma: 'do_sau_den_m', ten: 'Độ sâu đến', dinh_dang: 'so_le', don_vi: 'm' },
+        { ma: 'dien_tich_km2', ten: 'Diện tích', dinh_dang: 'so_le', don_vi: 'km²' },
+        { ma: 'ten_luu_vuc', ten: 'Lưu vực' },
+      ],
+      cot_bang: ['ma', 'ten_vung', 'xa_phuong', 'tang_chua_nuoc',
+                 'do_sau_den_m', 'dien_tich_km2', 'khu_vuc_cu'],
+      chu_giai: [
+        { kieu: 'vung', mau: MAU.hckt_q, nhan: 'Tầng Q (Đệ tứ)' },
+        { kieu: 'vung', mau: MAU.hckt_qh, nhan: 'Tầng qh (Holocen)' },
+        { kieu: 'vung', mau: MAU.hckt_qhqp, nhan: 'Tầng qh+qp' },
+        { kieu: 'vung', mau: MAU.hckt_qplo, nhan: 'Tầng qp (Pleistocen)' },
+        { kieu: 'vung', mau: MAU.hckt_j, nhan: 'Tầng j (Jura)' },
+        { kieu: 'vung', mau: MAU.hckt_n, nhan: 'Tầng n (Neogen)' },
       ],
     },
   },

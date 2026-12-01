@@ -1,8 +1,9 @@
 # -*- coding: utf-8 -*-
 r"""
-Nap bo du lieu that bo sung dang MapInfo TAB thanh 5 lop GeoJSON.
+Nap bo du lieu that bo sung dang MapInfo TAB thanh 6 lop GeoJSON.
 
 Dau vao : CSDL/KHANHHOA_BS/KHANHHOA_BS/MAP/*.TAB
+          CSDL/KHANHHOA_BS/VUNG_HCKT/VUNG_HCKT/MAP/*.TAB
 Dau ra  : data/<lop>.geojson (EPSG:4326)
 
     1.TH_CLN_KK_KHANHHOA_FINAL  -> quan_trac_dia_phuong.geojson  (111 diem WQI)
@@ -10,6 +11,8 @@ Dau ra  : data/<lop>.geojson (EPSG:4326)
     3.Luong_dc                  -> luu_luong.geojson             (luu luong dong chay)
     4.TH_VETLU                  -> vet_lu.geojson                (vet lu)
     5.SAT_LO_KH                 -> sat_lo.geojson                (sat lo bo song, duong)
+    VUNG_HCKT/HC1_KH + HCKT1_NT -> vung_han_che_kt.geojson       (vung han che khai
+                                   thac nuoc duoi dat, Khanh Hoa cu + Ninh Thuan cu)
 
 BON DIEU CAN BIET VE BO TEP NAY
 
@@ -44,6 +47,8 @@ m13 = kk.nap_script("13_nap_wqi_dia_phuong")
 gpd = m05.gpd
 
 THU_MUC_NGUON = "CSDL/KHANHHOA_BS/KHANHHOA_BS/MAP"
+THU_MUC_HCKT = "CSDL/KHANHHOA_BS/VUNG_HCKT/VUNG_HCKT/MAP"
+DUNG_SAI_VUNG_DO = 0.00002     # ~2 m, don gian hoa vung han che khai thac
 EPSG_NGUON = 9217
 NGUON_DL = "Bộ dữ liệu bổ sung kiểm kê tài nguyên nước tỉnh Khánh Hòa (MapInfo)"
 
@@ -78,19 +83,24 @@ def gon(x):
     return x
 
 
-def tim_tep(tt, tien_to):
-    mau = os.path.join(mod_tinh.GOC, THU_MUC_NGUON, tien_to + "*.TAB")
+def tim_tep(tt, tien_to, thu_muc=THU_MUC_NGUON):
+    mau = os.path.join(mod_tinh.GOC, thu_muc, tien_to + "*.TAB")
     cac_tep = sorted(glob.glob(mau))
     if not cac_tep:
         raise SystemExit("DỪNG: không tìm thấy {}".format(mau))
     return cac_tep[0]
 
 
-def doc_lop(tt, tien_to):
+def doc_lop(tt, tien_to, thu_muc=THU_MUC_NGUON):
     """Doc TAB, ep he 9217, bo doi tuong ngoai khung_bao_nen, doi ve 4326."""
-    tep = tim_tep(tt, tien_to)
+    tep = tim_tep(tt, tien_to, thu_muc)
     g = gpd.read_file(tep)
     g = g.set_crs(EPSG_NGUON, allow_override=True)
+    # Vung tu cat (bo VUNG_HCKT co ~20% vung khong hop le) lam to mau sai
+    loi = g.geometry.notna() & ~g.geometry.is_valid
+    if loi.any():
+        print("  Sửa {} hình học không hợp lệ (make_valid)".format(int(loi.sum())))
+        g.loc[loi, "geometry"] = g.geometry[loi].apply(chi_giu_vung)
     g = g[g.geometry.notna() & ~g.geometry.is_empty].to_crs(4326)
 
     x0, y0, x1, y1 = tt["khung_bao_nen"]
@@ -119,10 +129,40 @@ def ma_theo_stt(tien_to, stt, i):
     return "{}-{:03d}".format(tien_to, n)
 
 
+def chi_giu_vung(hinh):
+    """make_valid co the tra GeometryCollection lan ca duong: chi giu phan vung."""
+    from shapely.validation import make_valid
+    from shapely.geometry import MultiPolygon
+    h = make_valid(hinh)
+    if h.geom_type in ("Polygon", "MultiPolygon"):
+        return h
+    cac_vung = []
+    for p in getattr(h, "geoms", []):
+        if p.geom_type == "Polygon":
+            cac_vung.append(p)
+        elif p.geom_type == "MultiPolygon":
+            cac_vung.extend(p.geoms)
+    return MultiPolygon(cac_vung)
+
+
+def lam_tron(toa_do):
+    """Lam tron de quy mang toa do GeoJSON ve 7 chu so."""
+    if isinstance(toa_do[0], (int, float)):
+        return [round(toa_do[0], 7), round(toa_do[1], 7)]
+    return [lam_tron(c) for c in toa_do]
+
+
 def thanh_feature(hinh, thuoc_tinh):
     """Hinh hoc shapely 4326 -> Feature GeoJSON, lam tron 7 chu so."""
     if hinh.geom_type == "Point":
         return kk.diem(hinh.x, hinh.y, thuoc_tinh)
+    if hinh.geom_type in ("Polygon", "MultiPolygon"):
+        from shapely.geometry import mapping
+        hh = mapping(hinh)
+        return {"type": "Feature",
+                "geometry": {"type": hh["type"],
+                             "coordinates": lam_tron(hh["coordinates"])},
+                "properties": thuoc_tinh}
     toa_do = [[round(x, 7), round(y, 7)] for x, y in hinh.coords]
     return {"type": "Feature",
             "geometry": {"type": "LineString", "coordinates": toa_do},
@@ -281,6 +321,83 @@ def lop_sat_lo(tt):
     return ra
 
 
+def tach_do_sau(chuoi):
+    """'0 - 11,5' -> (0.0, 11.5). Dau phay la dau thap phan."""
+    if not chuoi:
+        return None, None
+    phan = [x.strip() for x in str(chuoi).split("-")]
+    if len(phan) != 2:
+        return None, None
+    return so(phan[0], 2), so(phan[1], 2)
+
+
+def ten_cap_vung(ma):
+    """'HC1' -> 'Vùng hạn chế 1'."""
+    m = re.fullmatch(r"HC(\d)", (ma or "").strip().upper())
+    return "Vùng hạn chế {}".format(m.group(1)) if m else ma
+
+
+def lop_vung_han_che_kt(tt):
+    """Vung han che khai thac nuoc duoi dat, gop hai tep cua hai tinh cu.
+
+    Cot TT danh lai tu 0 theo tung tang chua nuoc nen bi trung: ma HCKT-<nnn>
+    danh theo thu tu dong (KH truoc, NT sau). Tep NT khong co cot mo ta loai
+    vung nen loai_vung de trong, KHONG suy dien. Cot Tinh cua tep NT thuc chat
+    la ten huyen cu.
+    """
+    ra = []
+    ten_kh, g = doc_lop(tt, "HC1_KH", THU_MUC_HCKT)
+    for _, r in g.iterrows():
+        tu, den = tach_do_sau(chu(r.get("Chieusau_m")))
+        ra.append((r.geometry, ten_kh, {
+            "ten_vung": chu(r.get("Ten_Vung"), True),
+            "xa_phuong": chu(r.get("Ten_Xa"), True),
+            "huyen_cu": None,
+            "tinh": chu(r.get("Tinh"), True),
+            "khu_vuc_cu": "Khánh Hòa cũ",
+            "cap_vung": ten_cap_vung(chu(r.get("Vung_HC"))),
+            "loai_vung": chu(r.get("Loaivung_H")),
+            "tang_chua_nuoc": chu(r.get("TCN")),
+            "do_sau_tu_m": tu,
+            "do_sau_den_m": den,
+            "dien_tich_km2": so(r.get("Dien_tich"), 3),
+        }))
+    ten_nt, g = doc_lop(tt, "HCKT1_NT", THU_MUC_HCKT)
+    for _, r in g.iterrows():
+        ra.append((r.geometry, ten_nt, {
+            "ten_vung": chu(r.get("TenVung"), True),
+            # Ban goc ghi lan "Ninh hải", "Vĩnh hải": viet hoa tung tu
+            "xa_phuong": " ".join(viet_hoa_dau(t) for t in
+                                  (chu(r.get("Xa"), True) or "").split()) or None,
+            "huyen_cu": chu(r.get("Tinh"), True),
+            "tinh": tt["ten_ngan"],
+            "khu_vuc_cu": "Ninh Thuận cũ",
+            "cap_vung": ten_cap_vung(chu(r.get("LoaiVung"))),
+            "loai_vung": None,
+            "tang_chua_nuoc": chu(r.get("Tcn")),
+            "do_sau_tu_m": so(r.get("Tu"), 2),
+            "do_sau_den_m": so(r.get("Den"), 2),
+            "dien_tich_km2": so(r.get("DienTich"), 3),
+        }))
+
+    # Gan luu vuc theo diem dai dien (luon nam trong vung)
+    cac_doi_tuong, tam = [], []
+    for i, (hinh, ten_tep, tt_dt) in enumerate(ra):
+        # Ban goc so hoa rat day dinh (~5 MB GeoJSON). Don gian hoa dung sai
+        # 0,00002 do (~2 m) de trang tai nhanh, giu nguyen topo tung vung
+        hinh = hinh.simplify(DUNG_SAI_VUNG_DO, preserve_topology=True)
+        tt_dt = dict({"ma": "HCKT-{:03d}".format(i + 1)}, **tt_dt)
+        tt_dt["nguon_dl"] = nguon_dl(ten_tep)
+        cac_doi_tuong.append(thanh_feature(hinh, tt_dt))
+        p = hinh.representative_point()
+        tam.append(kk.diem(p.x, p.y, {}))
+    kk.gan_luu_vuc(tt, tam)
+    for d, t in zip(cac_doi_tuong, tam):
+        d["properties"]["ma_luu_vuc"] = t["properties"].get("ma_luu_vuc")
+        d["properties"]["ten_luu_vuc"] = t["properties"].get("ten_luu_vuc")
+    return cac_doi_tuong
+
+
 def nguon_dl(ten_tep):
     return "{}, tệp {}, nạp ngày {}".format(NGUON_DL, ten_tep, kk.ngay_hom_nay())
 
@@ -292,6 +409,7 @@ CAC_LOP = {
     "luu_luong": lop_luu_luong,
     "vet_lu": lop_vet_lu,
     "sat_lo": lop_sat_lo,
+    "vung_han_che_kt": lop_vung_han_che_kt,
 }
 
 
@@ -307,7 +425,7 @@ def ky_tu_sot(cac_doi_tuong):
 def main():
     p = argparse.ArgumentParser(description=__doc__.splitlines()[1])
     p.add_argument("--lop", choices=sorted(CAC_LOP), action="append",
-                   help="chi nap lop nay (lap lai duoc); mac dinh nap ca 5")
+                   help="chi nap lop nay (lap lai duoc); mac dinh nap ca 6")
     p.add_argument("--thu-muc-ra", help="ghi ra thu muc khac thay vi data/")
     tham_so = p.parse_args()
     tt = mod_tinh.nap()
