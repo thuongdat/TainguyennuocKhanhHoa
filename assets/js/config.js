@@ -42,7 +42,29 @@ const MAU = {
   hckt_j:    '#92400e',   // j, Jura
   hckt_n:    '#be123c',   // n, Neogen
   hckt_khac: '#64748b',
+  /* Doi tuong dang duoc chon (loc, nhap chuot, keo khung, ban kinh). Mau hong
+     tim, khac han xanh cua song ho va cam cua hinh nhay sang khi xem mot
+     doi tuong, ve kem vien trang de noi tren ca nen sang lan nen toi. */
+  chon:      '#e6007e',
 };
+
+/* --------------------------------------------------------------------------
+   Song suoi theo cap: cap cang cao cang manh va nhat dan.
+   zoom_min: muc zoom nho nhat ma cap do bat dau hien. Nhin tong quan ca tinh
+   chi hien song chinh cho do roi, phong to dan thi hien them song nhanh.
+   Ca tinh dat lien vua khung o khoang zoom 8,5 - 9 (tuy kich thuoc man hinh).
+   -------------------------------------------------------------------------- */
+const SONG_THEO_CAP = {
+  'Cấp I':   { mau: '#0a3f8f', day: 4.2, zoom_min: 0 },
+  'Cấp II':  { mau: '#1660c9', day: 2.6, zoom_min: 9.5 },
+  'Cấp III': { mau: '#3b86e0', day: 1.6, zoom_min: 10.5 },
+  'Cấp IV':  { mau: '#78adef', day: 1.0, zoom_min: 11.5 },
+};
+
+/* Cap song khong co trong bang thi coi nhu cap thap nhat */
+function kieu_song_theo_cap(cap) {
+  return SONG_THEO_CAP[cap] || SONG_THEO_CAP['Cấp IV'];
+}
 
 /* Ma tang chua nuoc trong ban goc -> mau. Dung chung cho ban do va thong ke */
 function mau_tang_chua_nuoc(tcn) {
@@ -237,22 +259,37 @@ const CAU_HINH = {
     ],
   },
 
-  /* ---------------- Nhom lop trong cay du lieu ---------------- */
+  /* ---------------- Nhom lop va 5 nhiem vu cua trang ban do ----------------
+     loai 'nen'      : nen hanh chinh, luon co tren trang ban do.
+     loai 'nhiem_vu' : moi nhom la mot nut tren thanh nhiem vu duoi header,
+                       theo dung yeu cau trong Yeucau_Webgis.PNG.
+     loai 'an'       : co du lieu nhung TAM THOI chua dua len trang ban do
+                       (yeu cau: chi gom cac lop kiem ke). Trang thong ke van
+                       doc cac lop nay. Muon dua len thi chuyen ma lop sang
+                       mot nhom nhiem vu.
+     Moi lop trong lop_co_san cua tinh.json phai nam trong dung mot nhom,
+     xem backend/tests/test_nhom_lop_ban_do.py. */
   nhom_lop: [
-    { ma: 'hanh_chinh', ten: 'Nền và hành chính', mo: true,
+    { ma: 'nen', ten: 'Nền hành chính', loai: 'nen',
       lop: ['ranh_gioi_tinh', 'ranh_gioi_xa'] },
-    { ma: 'kiem_ke', ten: 'Kiểm kê nguồn nước mặt', mo: true,
-      lop: ['luu_vuc', 'mat_nuoc', 'ao_ho', 'ao_ho_khong_san_lap', 'song_suoi',
-            'ho_chua'] },
-    { ma: 'khai_thac_xa_thai', ten: 'Khai thác và xả thải', mo: true,
-      lop: ['khai_thac', 'xa_thai'] },
-    { ma: 'giam_sat', ten: 'Quan trắc và sức chịu tải', mo: true,
-      lop: ['doan_song', 'quan_trac', 'quan_trac_dia_phuong', 'quan_trac_ndd',
-            'luu_luong'] },
-    { ma: 'thien_tai', ten: 'Lũ lụt và sạt lở bờ sông', mo: true,
-      lop: ['vet_lu', 'sat_lo'] },
-    { ma: 'nuoc_duoi_dat', ten: 'Nước dưới đất', mo: true,
-      lop: ['vung_han_che_kt'] },
+    { ma: 'so_luong', ten: 'Số lượng nguồn', loai: 'nhiem_vu',
+      ten_day_du: 'Số lượng nguồn nước mặt',
+      lop: ['song_suoi', 'luu_vuc', 'ao_ho_khong_san_lap'] },
+    { ma: 'dong_chay', ten: 'Lượng dòng chảy', loai: 'nhiem_vu',
+      ten_day_du: 'Lượng dòng chảy',
+      lop: ['luu_luong'] },
+    { ma: 'chat_luong', ten: 'Chất lượng nước', loai: 'nhiem_vu',
+      ten_day_du: 'Chất lượng nước mặt',
+      lop: ['quan_trac_dia_phuong'] },
+    { ma: 'ktsdnm', ten: 'KTSDNM', loai: 'nhiem_vu',
+      ten_day_du: 'Khai thác, sử dụng nước mặt',
+      lop: ['khai_thac', 'ao_ho'] },
+    { ma: 'xa_thai', ten: 'Xả thải', loai: 'nhiem_vu',
+      ten_day_du: 'Xả thải vào nguồn nước',
+      lop: ['xa_thai'] },
+    { ma: 'chua_dua_len', ten: 'Lớp khác', loai: 'an',
+      lop: ['doan_song', 'quan_trac', 'quan_trac_ndd',
+            'vet_lu', 'sat_lo', 'vung_han_che_kt', 'mat_nuoc', 'ho_chua'] },
   ],
 
   /* ---------------- Dinh nghia tung lop ---------------- */
@@ -370,11 +407,14 @@ const CAU_HINH = {
       nhan_tren_ban_do: true,
       nhan_dieu_kien: function (p) { return p.cap_song === 'Cấp I'; },
       mo_ta: 'Mạng lưới sông, suối theo kết quả kiểm kê nguồn nước mặt',
-      /* Cap theo ma song: 22 la cap I, 22.1 la cap II, 22.3.1 la cap III ... */
+      /* Cap theo ma song: 22 la cap I, 22.1 la cap II, 22.3.1 la cap III ...
+         Mau, do day va muc zoom bat dau hien lay tu SONG_THEO_CAP. */
       kieu_ve: function (p) {
-        var day = p.cap_song === 'Cấp I' ? 4.2 : (p.cap_song === 'Cấp II' ? 2.6 : 1.5);
-        return { color: MAU.song, weight: day, opacity: 0.9, lineCap: 'round' };
+        var k = kieu_song_theo_cap(p.cap_song);
+        return { color: k.mau, weight: k.day, opacity: 0.95, lineCap: 'round' };
       },
+      /* Doi tuong chi duoc ve (va nhap trung) khi zoom tu muc nay tro len */
+      zoom_min_doi_tuong: function (p) { return kieu_song_theo_cap(p.cap_song).zoom_min; },
       truong: [
         { ma: 'ten', ten: 'Tên sông, suối' },
         { ma: 'cap_song', ten: 'Cấp sông' },
@@ -387,9 +427,14 @@ const CAU_HINH = {
       ],
       cot_bang: ['ma', 'ten', 'cap_song', 'chay_ra', 'chieu_dai_km', 'ten_luu_vuc'],
       chu_giai: [
-        { kieu: 'duong', mau: MAU.song, nhan: 'Sông, suối cấp I (đổ ra biển)', day: 4 },
-        { kieu: 'duong', mau: MAU.song, nhan: 'Cấp II', day: 2.5 },
-        { kieu: 'duong', mau: MAU.song, nhan: 'Cấp III trở xuống', day: 1.5 },
+        { kieu: 'duong', mau: SONG_THEO_CAP['Cấp I'].mau, day: 4,
+          nhan: 'Cấp I (đổ ra biển)' },
+        { kieu: 'duong', mau: SONG_THEO_CAP['Cấp II'].mau, day: 2.6,
+          nhan: 'Cấp II, hiện khi phóng to' },
+        { kieu: 'duong', mau: SONG_THEO_CAP['Cấp III'].mau, day: 1.6,
+          nhan: 'Cấp III, phóng to thêm' },
+        { kieu: 'duong', mau: SONG_THEO_CAP['Cấp IV'].mau, day: 1,
+          nhan: 'Cấp IV, mức chi tiết' },
       ],
     },
 
@@ -1190,4 +1235,28 @@ function nhan_doi_tuong(ma_lop, props) {
   var dn = CAU_HINH.lop[ma_lop];
   if (!dn) return '';
   return props[dn.truong_nhan] || props[dn.khoa] || '(không tên)';
+}
+
+/* --------------------------------------------------------------------------
+   Nhom lop va nhiem vu cua trang ban do
+   -------------------------------------------------------------------------- */
+
+/* Cac nhom ung voi 5 nut nhiem vu, theo dung thu tu khai bao */
+function nhom_nhiem_vu() {
+  return CAU_HINH.nhom_lop.filter(function (n) { return n.loai === 'nhiem_vu'; });
+}
+
+/* Nhom chua mot lop, hoac null neu lop khong thuoc nhom nao */
+function nhom_cua_lop(ma_lop) {
+  for (var i = 0; i < CAU_HINH.nhom_lop.length; i++) {
+    if (CAU_HINH.nhom_lop[i].lop.indexOf(ma_lop) >= 0) return CAU_HINH.nhom_lop[i];
+  }
+  return null;
+}
+
+/* Lop co duoc nap len trang ban do khong: phai thuoc nhom nen hoac nhom
+   nhiem vu. Lop thuoc nhom 'an' van co du lieu nhung trang ban do bo qua. */
+function lop_tren_ban_do(ma_lop) {
+  var nhom = nhom_cua_lop(ma_lop);
+  return !!nhom && nhom.loai !== 'an';
 }

@@ -11,31 +11,60 @@ var BANG = {
 };
 
 /* --------------------------------------------------------------------------
-   Danh sach chon lop cho bang
+   O chon lop o dau bang.
+   Dang co doi tuong duoc chon: chi liet ke cac lop co doi tuong duoc chon,
+   kem so luong. Khong chon gi: liet ke cac lop cua nhiem vu dang chon.
    -------------------------------------------------------------------------- */
 function dung_chon_lop_bang() {
   var o = document.getElementById('bang-chon-lop');
   o.innerHTML = '';
 
-  Object.keys(CAU_HINH.lop).forEach(function (ma_lop) {
+  var cac_lop = [];
+  var dem = {};
+  if (CHON.danh_sach.length > 0) {
+    CHON.danh_sach.forEach(function (r) {
+      if (!dem[r.ma_lop]) { dem[r.ma_lop] = 0; cac_lop.push(r.ma_lop); }
+      dem[r.ma_lop]++;
+    });
+  } else {
+    var nhom = nhom_nhiem_vu().filter(function (n) { return n.ma === NHIEM_VU_HIEN_HANH; })[0];
+    cac_lop = nhom ? nhom.lop : [];
+  }
+
+  cac_lop.forEach(function (ma_lop) {
     var l = LOP[ma_lop];
     if (!l || l.loi) return;
     var opt = document.createElement('option');
     opt.value = ma_lop;
-    opt.textContent = CAU_HINH.lop[ma_lop].ten;
+    opt.textContent = l.dn.ten + ' ('
+      + (dem[ma_lop] !== undefined ? dem[ma_lop] + ' đang chọn' : l.doi_tuong.length)
+      + ')';
     o.appendChild(opt);
   });
+}
 
-  o.addEventListener('change', function () {
-    BANG.ma_lop = o.value;
-    BANG.cot_sap_xep = null;
-    ve_lai_bang();
-  });
-
-  /* Mo dau bang lop song suoi neu co */
-  BANG.ma_lop = (LOP['song_suoi'] && !LOP['song_suoi'].loi) ? 'song_suoi' : o.value;
-  o.value = BANG.ma_lop;
+/* Doi lop dang xem cua bang */
+function doi_lop_bang(ma_lop) {
+  if (BANG.ma_lop !== ma_lop) BANG.cot_sap_xep = null;
+  BANG.ma_lop = ma_lop;
+  document.getElementById('bang-chon-lop').value = ma_lop;
   ve_lai_bang();
+}
+
+/* Danh sach dong cua bang theo dung thu tu dang hien, o dang ma
+   hien_chi_tiet() can. Phan tu i ung voi dong STT i + 1. */
+function danh_sach_tu_bang() {
+  return BANG.hang_dang_ve.map(tham_chieu_doi_tuong);
+}
+
+/* Mo khu bang (tren dien thoai thi mo thanh bang) */
+function mo_khu_bang() {
+  if (la_dien_thoai()) { dat_thanh_dt('bang'); return; }
+  var khu = document.getElementById('khu-bang');
+  if (khu.classList.contains('mo')) return;
+  khu.classList.add('mo');
+  document.getElementById('mo-bang').setAttribute('aria-expanded', 'true');
+  setTimeout(function () { ban_do.invalidateSize(); }, 220);
 }
 
 /* --------------------------------------------------------------------------
@@ -50,6 +79,8 @@ function ve_lai_bang() {
 
   var l = LOP[BANG.ma_lop];
   if (!l || l.loi) {
+    BANG.hang_dang_ve = [];
+    document.getElementById('to-map').disabled = true;
     document.getElementById('bang-tom-tat').textContent = 'Không có dữ liệu.';
     return;
   }
@@ -66,6 +97,10 @@ function ve_lai_bang() {
 
   /* ----- Dong tieu de, nhap vao de sap xep ----- */
   var hang_dau = document.createElement('tr');
+  var th_stt = document.createElement('th');
+  th_stt.textContent = 'STT';
+  th_stt.className = 'cot-stt';
+  hang_dau.appendChild(th_stt);
   cac_cot.forEach(function (cot) {
     var th = document.createElement('th');
     th.textContent = cot.ten + (cot.don_vi ? ' (' + cot.don_vi + ')' : '');
@@ -80,8 +115,13 @@ function ve_lai_bang() {
   });
   dau.appendChild(hang_dau);
 
-  /* ----- Du lieu, co ap dung bo loc va sap xep ----- */
-  var danh_sach = l.doi_tuong.filter(qua_bo_loc);
+  /* ----- Du lieu: cac doi tuong dang chon cua lop nay (giu thu tu chon),
+     hoac ca lop neu khong chon gi. Roi sap xep neu nguoi dung bam cot. ----- */
+  var dang_chon = CHON.danh_sach.length > 0;
+  var danh_sach = dang_chon
+    ? CHON.danh_sach.filter(function (r) { return r.ma_lop === BANG.ma_lop; })
+        .map(function (r) { return l.doi_tuong[r.chi_so]; })
+    : l.doi_tuong.slice();
 
   if (BANG.cot_sap_xep) {
     var khoa = BANG.cot_sap_xep;
@@ -97,9 +137,13 @@ function ve_lai_bang() {
 
   BANG.hang_dang_ve = danh_sach;
 
-  danh_sach.forEach(function (dt) {
+  danh_sach.forEach(function (dt, vi_tri) {
     var tr = document.createElement('tr');
     tr.dataset.chiSo = dt.chi_so;
+    var td_stt = document.createElement('td');
+    td_stt.textContent = vi_tri + 1;
+    td_stt.className = 'cot-stt';
+    tr.appendChild(td_stt);
     cac_cot.forEach(function (cot) {
       var td = document.createElement('td');
       var gt = dinh_dang_gia_tri(cot, dt.thuoc_tinh[cot.ma]);
@@ -113,18 +157,25 @@ function ve_lai_bang() {
       }
       tr.appendChild(td);
     });
+    /* Bam mot dong: hien chi tiet ben phai nhu khi nhap tren ban do, kem
+       danh sach tha xuong la cac dong cua bang. Khong tu phong ban do, viec
+       do de nut To map lam. */
     tr.addEventListener('click', function () {
-      di_den_doi_tuong(BANG.ma_lop, dt.chi_so);
+      hien_chi_tiet(danh_sach_tu_bang(), vi_tri, 'bang');
     });
     than.appendChild(tr);
   });
 
   /* ----- Dong tom tat ----- */
-  var tom_tat = danh_sach.length.toLocaleString('vi-VN') + ' đối tượng';
-  if (danh_sach.length !== l.doi_tuong.length) {
-    tom_tat += ' (đã lọc từ ' + l.doi_tuong.length.toLocaleString('vi-VN') + ')';
-  }
+  var tom_tat = dang_chon
+    ? 'Đang chọn ' + danh_sach.length.toLocaleString('vi-VN') + ' trên tổng '
+      + l.doi_tuong.length.toLocaleString('vi-VN') + ' đối tượng'
+      + (CHON.danh_sach.length > danh_sach.length
+         ? ' (cả các lớp: ' + CHON.danh_sach.length.toLocaleString('vi-VN') + ')' : '')
+    : danh_sach.length.toLocaleString('vi-VN') + ' đối tượng';
   document.getElementById('bang-tom-tat').textContent = tom_tat;
+  document.getElementById('bo-chon').hidden = !dang_chon;
+  document.getElementById('to-map').disabled = danh_sach.length === 0;
 }
 
 function sap_xep_bang(ma_cot) {
@@ -137,14 +188,10 @@ function sap_xep_bang(ma_cot) {
    Dong bo lua chon giua ban do va bang
    -------------------------------------------------------------------------- */
 function chon_hang_bang(ma_lop, chi_so) {
-  /* Neu dang xem lop khac thi chuyen bang sang lop cua doi tuong */
-  if (BANG.ma_lop !== ma_lop) {
-    BANG.ma_lop = ma_lop;
-    document.getElementById('bang-chon-lop').value = ma_lop;
-    ve_lai_bang();
-  }
-
+  /* Bang dang liet ke ket qua loc cua mot loai doi tuong. Nhap tren ban do
+     trung doi tuong cua lop khac thi khong doi bang, chi bo to sang. */
   bo_chon_hang_bang();
+  if (BANG.ma_lop !== ma_lop) return;
   var hang = document.querySelector('#bang-tt tbody tr[data-chi-so="' + chi_so + '"]');
   if (!hang) return;
   hang.classList.add('dang-chon');

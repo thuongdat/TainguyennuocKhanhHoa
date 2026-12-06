@@ -25,6 +25,10 @@ document.addEventListener('DOMContentLoaded', function () {
     })
     .then(nap_tat_ca_lop)
     .then(function () {
+      /* Thanh 5 nhiem vu kiem ke; chon nhiem vu ghi trong dia chi trang,
+         mac dinh la nhiem vu dau tien (Số lượng nguồn) */
+      dung_thanh_nhiem_vu();
+      chon_nhiem_vu(nhiem_vu_tu_dia_chi());
       document.getElementById('man-cho').hidden = true;
       /* Tinh lai kich thuoc khung ban do truoc khi khop pham vi, neu khong
          Leaflet van dung kich thuoc luc trang moi dung xong va khop sai. */
@@ -107,16 +111,36 @@ function gan_su_kien_giao_dien() {
     });
   }
 
-  /* ----- Bo loc ----- */
-  document.getElementById('ap-dung-loc').addEventListener('click', ap_dung_loc);
+  /* ----- Tim kiem va loc -----
+     Bam Loc: bang liet ke ket qua, ben phai hien doi tuong STT 1.
+     Doi loai doi tuong (o loc hoac o dau bang): ve lai, chua chon gi. */
+  document.getElementById('ap-dung-loc').addEventListener('click', function () {
+    ap_dung_loc(true);
+  });
   document.getElementById('xoa-loc').addEventListener('click', xoa_loc);
   document.getElementById('loc-tu-khoa').addEventListener('keydown', function (e) {
-    if (e.key === 'Enter') ap_dung_loc();
+    if (e.key === 'Enter') ap_dung_loc(true);
+  });
+  document.getElementById('loc-loai').addEventListener('change', function () {
+    document.getElementById('ket-qua-loc').textContent = '';
+    BANG.ma_lop = this.value;
+    bo_chon();
   });
 
-  /* ----- Danh sach tha xuong khi mot diem nhap trung nhieu doi tuong ----- */
+  /* ----- Bang ket qua ----- */
+  document.getElementById('bang-chon-lop').addEventListener('change', function () {
+    doi_lop_bang(this.value);
+  });
+  document.getElementById('to-map').addEventListener('click', phong_toi_ket_qua);
+  document.getElementById('bo-chon').addEventListener('click', function () {
+    document.getElementById('ket-qua-loc').textContent = '';
+    bo_chon();
+  });
+
+  /* ----- Danh sach tha xuong: doi tuong trung diem nhap, ket qua loc
+     hoac cac dong cua bang ----- */
   document.getElementById('danh-sach-trung').addEventListener('change', function () {
-    hien_chi_tiet(KET_QUA_TRUNG, Number(this.value));
+    hien_chi_tiet(KET_QUA_TRUNG, Number(this.value), NGUON_CHI_TIET);
   });
 
   /* ----- Cong cu tren ban do ----- */
@@ -128,6 +152,10 @@ function gan_su_kien_giao_dien() {
 
   document.getElementById('cc-chon-ban-kinh').addEventListener('click', function () {
     bat_tat_cong_cu('chon_ban_kinh', 'cc-chon-ban-kinh');
+  });
+
+  document.getElementById('cc-chon-khung').addEventListener('click', function () {
+    bat_tat_cong_cu('chon_khung', 'cc-chon-khung');
   });
 
   document.getElementById('cc-toa-do').addEventListener('click', function () {
@@ -217,6 +245,8 @@ function gan_su_kien_giao_dien() {
 
   /* ----- Hien nhan va lop nen theo muc zoom ----- */
   ban_do.on('zoomend', cap_nhat_hien_nhan);
+  /* Song suoi an/hien theo cap khi doi muc zoom */
+  ban_do.on('zoomend', cap_nhat_lop_theo_zoom);
   ban_do.on('zoomend', cap_nhat_nen_theo_zoom);
 }
 
@@ -233,57 +263,64 @@ function gan_su_kien_giao_dien() {
 function mo_hop_huong_dan() {
   var html = '<div class="doan-huong-dan">'
 
-    + '<h3>Truy vấn thông tin đối tượng</h3>'
+    + '<h3>Năm nhiệm vụ kiểm kê</h3>'
+    + '<p>Thanh nút dưới tiêu đề chia dữ liệu kiểm kê nguồn nước mặt thành năm nhóm: '
+    + '<em>Số lượng nguồn</em> (sông suối, lưu vực, ao hồ), <em>Lượng dòng chảy</em>, '
+    + '<em>Chất lượng nước</em> (WQI), <em>KTSDNM</em> (khai thác, sử dụng nước mặt) '
+    + 'và <em>Xả thải</em>. Chọn một nút thì bản đồ, cây lớp, bộ lọc và bảng chỉ còn '
+    + 'các lớp của nhóm đó. Lớp nền hành chính luôn giữ nguyên.</p>'
+
+    + '<h3>Truy vấn bằng nhấp chuột</h3>'
     + '<ol>'
-    + '<li>Nhấp chuột vào một đối tượng trên bản đồ. Thông tin hiện ở bảng bên phải.</li>'
-    + '<li>Nếu điểm nhấp trúng nhiều đối tượng, ví dụ một điểm xả thải nằm trên '
-    + 'đoạn sông và trong ranh giới lưu vực, hệ thống hiện một danh sách thả xuống '
+    + '<li>Nhấp vào một đối tượng trên bản đồ, thông tin hiện ở cửa sổ bên phải.</li>'
+    + '<li>Nếu điểm nhấp trúng nhiều đối tượng, cửa sổ hiện một danh sách thả xuống '
     + 'liệt kê tất cả. Chọn mục nào thì xem thuộc tính của mục đó.</li>'
-    + '<li>Nút <em>Xuất CSV</em> trong bảng thông tin xuất thuộc tính của riêng '
-    + 'đối tượng đang xem, kèm số liệu quan trắc mới nhất.</li>'
+    + '<li>Bật/tắt từng lớp bằng ô đánh dấu trong khối <em>Lớp dữ liệu</em> bên trái.</li>'
     + '</ol>'
 
-    + '<h3>Bảng thuộc tính và xuất dữ liệu</h3>'
+    + '<h3>Tìm kiếm và lọc</h3>'
+    + '<ol>'
+    + '<li>Chọn <em>Loại đối tượng</em>, rồi nhập một phần tên, chọn xã/phường hoặc '
+    + 'lưu vực. Bỏ trống ô nào thì ô đó không lọc.</li>'
+    + '<li>Bấm <em>Lọc</em>: bảng dưới bản đồ liệt kê các đối tượng thỏa điều kiện, '
+    + 'mỗi dòng một đối tượng, mỗi cột một trường thông tin. Cửa sổ bên phải hiện '
+    + 'đối tượng số thứ tự 1 kèm danh sách toàn bộ kết quả.</li>'
+    + '<li>Bấm một dòng của bảng để xem chi tiết đối tượng đó ở cửa sổ bên phải.</li>'
+    + '<li>Bấm <em>To map</em> ở góc phải bảng để bản đồ phóng vừa khít mọi đối tượng '
+    + 'đang có trong bảng.</li>'
+    + '</ol>'
+    + '<p class="ghi-chu-nho">Xã/phường của mỗi đối tượng được xác định theo ranh '
+    + 'giới 65 xã, phường, đặc khu sau sáp nhập. Trường "Xã, phường" trong dữ liệu '
+    + 'gốc có thể vẫn ghi tên đơn vị cũ.</p>'
+
+    + '<h3>Xuất dữ liệu</h3>'
     + '<ul>'
-    + '<li>Mở bảng ở cạnh dưới màn hình, chọn lớp cần xem.</li>'
-    + '<li>Nhấp vào tiêu đề cột để sắp xếp, nhấp vào một dòng để phóng tới '
-    + 'đối tượng trên bản đồ.</li>'
-    + '<li><em>Xuất CSV</em> xuất toàn bộ trường thuộc tính kèm toạ độ tâm, '
-    + 'theo đúng bộ lọc và thứ tự đang hiển thị. Tệp có BOM UTF-8 nên Excel '
-    + 'đọc đúng tiếng Việt có dấu.</li>'
-    + '<li><em>Xuất GeoJSON</em> giữ nguyên hình học, mở được ngay trong QGIS '
-    + 'hoặc đọc bằng <code>geopandas.read_file()</code>.</li>'
+    + '<li>Nhấp vào tiêu đề cột để sắp xếp.</li>'
+    + '<li><em>Xuất CSV</em> xuất các đối tượng đang có trong bảng, theo đúng bộ lọc '
+    + 'và thứ tự đang hiển thị. Tệp có BOM UTF-8 nên Excel đọc đúng tiếng Việt.</li>'
+    + '<li><em>Xuất GeoJSON</em> giữ nguyên hình học, mở được ngay trong QGIS.</li>'
     + '</ul>'
 
-    + '<h3>Công cụ hỗ trợ thẩm định</h3>'
+    + '<h3>Chọn đối tượng</h3>'
+    + '<p>Đối tượng được chọn đổi sang màu hồng tím trên bản đồ, bảng dưới bản đồ '
+    + 'chỉ liệt kê các đối tượng được chọn (mỗi lúc một lớp, đổi lớp ở ô đầu bảng). '
+    + 'Có bốn cách chọn: bấm <em>Lọc</em>, nhấp chuột vào bản đồ, kéo khung và chọn '
+    + 'theo bán kính. Bấm <em>Bỏ chọn</em> để bảng trở về liệt kê toàn bộ lớp.</p>'
+
+    + '<h3>Sông suối theo cấp</h3>'
+    + '<p>Sông cấp I nét xanh đậm và dày nhất, cấp II, III, IV mảnh và nhạt dần. '
+    + 'Nhìn tổng quan cả tỉnh chỉ hiện sông chính, phóng to dần sẽ hiện thêm sông nhánh.</p>'
+
+    + '<h3>Công cụ trên bản đồ</h3>'
     + '<ul>'
+    + '<li><strong>Kéo khung</strong>: nhấn giữ chuột và kéo một khung chữ nhật, mọi '
+    + 'đối tượng thuộc lớp đang bật nằm trong khung được chọn.</li>'
     + '<li><strong>Chọn theo bán kính</strong>: nhấp đặt tâm, nhấp lần hai để chốt '
-    + 'bán kính. Hệ thống liệt kê mọi đối tượng thuộc các lớp đang bật trong vòng đó, '
-    + 'sắp theo khoảng cách. Dùng để tìm các điểm xả thải quanh một công trình cấp nước '
-    + 'trước khi cấp phép.</li>'
+    + 'bán kính. Mọi đối tượng thuộc lớp đang bật trong vòng tròn được chọn.</li>'
     + '<li><strong>Đo khoảng cách</strong>: nhấp lần lượt các điểm, nhấp đúp để kết thúc.</li>'
     + '<li><strong>Xem toạ độ</strong>: nhấp vào bản đồ để lấy toạ độ WGS84 của điểm đó.</li>'
     + '<li>Nhấn <code>Esc</code> để huỷ công cụ đang dùng.</li>'
     + '</ul>'
-
-    + '<h3>Lớp sức chịu tải</h3>'
-    + '<p>Lớp <em>Sức chịu tải đoạn sông</em> mặc định tắt. Khi bật, mỗi đoạn sông '
-    + 'được tô màu theo khả năng tiếp nhận nước thải đối với thông số BOD5, tính theo '
-    + 'phương pháp đánh giá trực tiếp của Thông tư 76/2017/TT-BTNMT (sửa đổi bởi '
-    + 'Thông tư 02/2022/TT-BTNMT):</p>'
-    + '<ul>'
-    + '<li>Tải lượng tối đa: <code>Ltđ = Cqc × Qs × 86,4</code></li>'
-    + '<li>Tải lượng ô nhiễm sẵn có: <code>Lnn = Cnn × Qs × 86,4</code></li>'
-    + '<li>Khả năng tiếp nhận: <code>Ltn = (Ltđ − Lnn − Lt) × Fs</code></li>'
-    + '</ul>'
-    + '<p>Nhấp vào một đoạn sông để xem đầy đủ các thành phần của phép tính.</p>'
-
-    + '<h3>Dữ liệu thời gian thực</h3>'
-    + '<p>Mực nước hồ, lưu lượng, lượng mưa và chỉ số WQI nằm trong tệp '
-    + '<code>data/realtime.json</code>, được cập nhật định kỳ bằng GitHub Actions. '
-    + 'Trang web tự làm mới sau mỗi '
-    + CAU_HINH.he_thong.chu_ky_lam_moi_phut + ' phút. '
-    + 'Hiện số liệu này là mô phỏng, chưa kết nối nguồn quan trắc chính thức.</p>'
 
     + '</div>';
 

@@ -292,6 +292,63 @@ button, input, select { font-family: inherit; font-size: inherit; color: inherit
 
 .dai-thong-bao__dong:hover { background: rgba(0, 0, 0, .1); }
 
+/* ========================= THANH 5 NHIEM VU =========================
+   Nam ngay duoi header, cac nut sinh tu nhom_lop (nhiem_vu.js) */
+
+.thanh-nhiem-vu {
+  flex: 0 0 auto;
+  display: flex;
+  gap: 6px;
+  padding: 6px 12px;
+  background: var(--nen-the);
+  border-bottom: 1px solid var(--vien);
+  box-shadow: var(--bong-nho);
+  overflow-x: auto;
+  z-index: 1100;
+}
+
+.nut-nhiem-vu {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 14px;
+  border: 1px solid var(--vien);
+  border-radius: 999px;
+  background: var(--nen);
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background .15s, border-color .15s, color .15s;
+}
+
+.nut-nhiem-vu:hover:not(:disabled) { border-color: var(--xanh-nhan); background: var(--xanh-rat-nhat); }
+.nut-nhiem-vu:disabled { opacity: .45; cursor: not-allowed; }
+
+.nut-nhiem-vu.dang-chon {
+  background: var(--xanh-sau);
+  border-color: var(--xanh-sau);
+  color: #fff;
+}
+
+.nut-nhiem-vu__so {
+  font-size: 11px;
+  font-weight: 500;
+  padding: 0 7px;
+  border-radius: 999px;
+  background: var(--vien-nhat);
+  color: var(--chu-mo);
+}
+
+.nut-nhiem-vu.dang-chon .nut-nhiem-vu__so { background: rgba(255, 255, 255, .22); color: #fff; }
+
+/* Muc menu an bang thuoc tinh hidden (muc Canh bao tren trang ban do):
+   luat display cua menu de len hidden nen phai an tuong minh */
+.dau-trang__menu a[hidden] { display: none; }
+
+/* Cot so thu tu cua bang ket qua */
+.bang-tt .cot-stt { width: 44px; text-align: right; color: var(--chu-mo); }
+
 /* ========================= THAN TRANG ========================= */
 
 .than-trang {
@@ -1136,6 +1193,11 @@ button, input, select { font-family: inherit; font-size: inherit; color: inherit
   }
 
   .dau-trang__menu { order: 3; width: 100%; overflow-x: auto; }
+
+  /* Thanh nhiem vu cuon ngang, gon lai */
+  .thanh-nhiem-vu { padding: 5px 8px; gap: 5px; scrollbar-width: none; }
+  .thanh-nhiem-vu::-webkit-scrollbar { display: none; }
+  .nut-nhiem-vu { padding: 4px 10px; font-size: 13px; }
   .dau-trang__cong-cu { margin-left: auto; }
   .o-tim-kiem input { width: 150px; }
 

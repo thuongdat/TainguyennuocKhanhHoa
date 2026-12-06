@@ -411,10 +411,11 @@ Bốn điều phải nhớ khi đụng vào nhánh này:
    `DISTINCT ON` cộng cửa sổ 730 ngày và một câu bù. Đổi cách viết là đụng trần.
 
 **Lớp quan trắc địa phương không trộn vào tab Quan trắc.**
-`data/quan_trac.geojson` còn là dữ liệu mô phỏng, nên `HOP_TRAM_DIA_PHUONG=0`:
-tab chỉ hiện trạm QTQG thật. Cơ chế hợp danh sách vẫn còn nguyên trong
-`khong_gian.hop_danh_sach_tram()`, bật lại bằng biến môi trường khi tỉnh có lớp
-quan trắc địa phương thật.
+`HOP_TRAM_DIA_PHUONG=0`: tab chỉ hiện trạm QTQG. Quyết định này đặt ra khi
+`data/quan_trac.geojson` còn là mô phỏng; nay tệp đó đã là dữ liệu thật (9 trạm
+KTTV quốc gia và 6 trạm lấy từ chính QTQG), nhưng cờ vẫn để 0, chưa có ai quyết
+định bật. Bật thì phải xem 6 trạm QTQG có bị hiện hai lần không. Cơ chế hợp danh
+sách vẫn còn nguyên trong `khong_gian.hop_danh_sach_tram()`, bật bằng biến môi trường.
 
 ### Tách hình học khỏi số đo thời gian
 
@@ -453,11 +454,13 @@ tinh.js       -> TINH, nap_tinh(), duong_dan_du_lieu(), lop_co_san()
 dung_chung.js -> the_so(), dinh_dang_thoi_diem(), mo_hop_thoai(), dong_hop_thoai()
 ky_hieu.js    -> DANH_MUC_KY_HIEU, nap_danh_muc_ky_hieu(), tao_diem_co_ky_hieu()
 map.js        -> ban_do (Leaflet Map), nhom_ve_phu, NEN_VECTOR, các công cụ bản đồ
-layers.js     -> LOP (kho dữ liệu chính), CHI_MUC_TIM, BO_LOC, ve_lop(), qua_bo_loc()
+layers.js     -> LOP (kho dữ liệu chính), CHI_MUC_TIM, BO_LOC, ve_lop(), khop_bo_loc()
 identify.js   -> KET_QUA_TRUNG, truy_van_tai_diem(), hien_chi_tiet()
-table.js      -> BANG, tai_ve_csv(), ve_lai_bang()
-realtime.js   -> DU_LIEU_RT, lay_realtime()
 xuat_tep.js   -> tai_ve_csv(), tai_ve_tep()
+table.js      -> BANG, ve_lai_bang(), doi_lop_bang(), mo_khu_bang()
+chon_doi_tuong.js -> CHON, chon_doi_tuong(), bo_chon(), công cụ kéo khung
+nhiem_vu.js   -> NHIEM_VU_HIEN_HANH, chon_nhiem_vu(), gán xã, phong_toi_ket_qua()
+realtime.js   -> DU_LIEU_RT, lay_realtime()
 app.js        -> khởi động, gắn sự kiện, hộp thoại
 ```
 
@@ -481,10 +484,48 @@ khi nạp `tinh.js`: `''` ở `index.html`, `'../'` ở hai trang trong `pages/`
 `LOP` là kho trung tâm: `LOP[ma_lop] = { dn, doi_tuong[], nhom, hien, loi }`, trong
 đó `doi_tuong[i] = { ma_lop, chi_so, thuoc_tinh, hinh_hoc, hinh }`.
 
+### Trang bản đồ tổ chức theo 5 nhiệm vụ kiểm kê
+
+Theo `Yeucau_Webgis.PNG`, dưới header có thanh 5 nút: Số lượng nguồn, Lượng
+dòng chảy, Chất lượng nước, KTSDNM, Xả thải. Nguồn sự thật là
+`CAU_HINH.nhom_lop`, mỗi nhóm mang `loai`:
+
+- `nen`: ranh giới tỉnh, xã; luôn có trên trang.
+- `nhiem_vu`: một nút trên thanh. Chọn nút thì chỉ lớp của nhóm đó bật, cây
+  lớp và ô "Loại đối tượng" chỉ liệt kê lớp đó. Nhiệm vụ ghi vào `#nv=<ma>`.
+- `an`: có dữ liệu nhưng **tạm thời chưa đưa lên trang bản đồ** theo yêu cầu
+  "chỉ gồm các lớp kiểm kê" (sức chịu tải, trạm quan trắc, lỗ khoan, vết lũ,
+  sạt lở, vùng hạn chế khai thác). `nap_tat_ca_lop()` không tải các lớp này;
+  trang Thống kê vẫn đọc chúng. Muốn đưa lên thì chuyển mã lớp sang nhóm
+  nhiệm vụ. Vì vậy mục menu "Cảnh báo" đang ẩn: mọi cảnh báo trỏ vào lớp ẩn.
+
+Mỗi lớp trong `lop_co_san` phải nằm trong **đúng một** nhóm,
+`backend/tests/test_nhom_lop_ban_do.py` chốt điều đó.
+
+**Chọn đối tượng.** Lọc, nhấp chuột, kéo khung và bán kính đều đi qua
+`chon_doi_tuong(danh_sach, nguon)`: đối tượng được chọn tô màu `MAU.chon` ở
+pane `pane-chon` (z 590), bảng chỉ liệt kê đối tượng chọn (mỗi lúc một lớp,
+ô đầu bảng đổi lớp), bên phải hiện đối tượng đầu tiên kèm danh sách thả
+xuống. `bo_chon()` trả bảng về toàn bộ lớp. **Lọc không còn ẩn đối tượng**
+trên bản đồ, nó chọn chúng. Bấm dòng bảng không phóng bản đồ; nút To map
+mới phóng. Kéo khung và bán kính chỉ xét lớp nhiệm vụ, không xét ranh giới
+xã; kéo khung chỉ chạy bằng chuột.
+
+**Xã/phường** của đối tượng tính trong trình duyệt từ ranh giới 65 xã
+(`gan_xa_cho_doi_tuong()`), để ở `dt.ma_xa`, **không ghi vào `thuoc_tinh`**
+nên không lọt vào CSV. Trường `xa_phuong` của dữ liệu gốc có thể vẫn là tên
+xã cũ.
+
+**Sông suối theo cấp**: màu, độ dày và mức zoom bắt đầu hiện nằm ở
+`SONG_THEO_CAP` trong `config.js`. Nhìn tổng quan (zoom ~8,75) chỉ hiện cấp
+I, phóng to dần hiện thêm cấp II, III, IV. Lớp khai báo
+`zoom_min_doi_tuong(p)` thì `ve_lop()` chỉ vẽ đối tượng đủ zoom, và
+`dt_dang_hien()` loại đối tượng chưa vẽ khỏi nhấp chuột, khung, bán kính.
+
 ### config.js là nguồn sự thật duy nhất về lớp dữ liệu
 
 Thêm một lớp chuyên đề mới chỉ cần hai việc: thêm một khối vào `CAU_HINH.lop` và
-đưa mã lớp vào một nhóm trong `CAU_HINH.nhom_lop`. Cây lớp, chú giải, bảng thuộc
+đưa mã lớp vào một nhóm trong `CAU_HINH.nhom_lop` (nhóm `an` nếu chưa muốn hiện). Cây lớp, chú giải, bảng thuộc
 tính, bộ lọc, tìm kiếm và xuất CSV đều tự sinh từ khai báo đó. Mỗi lớp khai báo
 `tep`, `kieu`, `z`, `khoa`, `truong_nhan`, hàm `kieu_ve(props, rt)`, danh sách
 `truong` kèm đơn vị và định dạng, `cot_bang`, `chu_giai`.
@@ -511,6 +552,7 @@ Kết quả sắp theo `uu_tien` (điểm 1, đường 2, vùng 3) rồi theo kh
 - `pane-nen-<ma>`: z 205 đến 245, các lớp nền địa phương
 - `pane-<ma_lop>`: z 400 đến 480, lớp chuyên đề, lấy từ `CAU_HINH.lop[ma].z`
   (`quan_trac` 480, `quan_trac_ndd` 478)
+- `pane-chon`: z 590, tô màu đối tượng đang chọn, `pointer-events: none`
 - `pane-nhan`: z 620, nhãn tên đối tượng, `pointer-events: none`
 
 Bản đồ đặt `zoomSnap: 0.25` vì tỉnh kéo dài theo chiều bắc nam trong khi khung bản
@@ -545,24 +587,34 @@ chìm "API KEY REQUIRED"; tile canvas của Esri chỉ có tới zoom 16 nên ph
 
 ## Tình trạng dữ liệu
 
-Phải nắm rõ trước khi sửa bất cứ thứ gì liên quan đến số liệu.
+Phải nắm rõ trước khi sửa bất cứ thứ gì liên quan đến số liệu. Bảng này đối
+chiếu theo trường `nguon_dl` của từng tệp ngày 01/12/2026. Khi nghi ngờ thì xem
+`nguon_dl` trong tệp, đừng tin bảng: bảng này từng bị cũ gần một tháng, ghi các
+lớp kiểm kê là mô phỏng trong khi chúng đã là dữ liệu thật.
 
-| Lớp | Trạng thái |
+**Còn mô phỏng** (`nguon_dl` = "Du lieu mau mo phong...", do
+`scripts/00_tao_du_lieu_mau.py` sinh):
+
+| Lớp | Ghi chú |
 |---|---|
-| `ranh_gioi_tinh`, `ranh_gioi_xa`, `data/nen/*` | Dữ liệu thật |
-| Sông suối, ao hồ, hồ chứa, lưu vực, khai thác, xả thải, quan trắc, sức chịu tải | **Mô phỏng** |
-| `data/realtime.json` | **Mô phỏng** |
-| Tab Quan trắc ở `CHE_DO=that` | Dữ liệu thật, từ CSDL QTQG |
+| `doan_song` (32 đoạn, sức chịu tải) | Lớp mô phỏng **duy nhất** đang hiện trên trang |
+| `data/realtime.json` | `che_do: mo_phong`, số đo theo giờ do GitHub Actions ghi |
+| `ho_chua` (15), `mat_nuoc` (5) | Có tệp nhưng **không** nằm trong `lop_co_san`, trang không nạp |
 | Tab Quan trắc ở `CHE_DO=thu_nghiem` | **Thử nghiệm**, sinh từ vị trí trạm |
-| `data/quan_trac_ndd.geojson`, 28 lỗ khoan | Dữ liệu thật, đã sinh 27/10/2026 |
-| `data/ao_ho_khong_san_lap.geojson` (200 hồ, ao, đầm) | Dữ liệu thật, script 14 sinh 22/11/2026 |
-| `data/ao_ho.geojson` | Vẫn là 51 hồ kiểu cũ của script 05 |
-| `data/quan_trac_dia_phuong.geojson` (111 vị trí WQI) | Dữ liệu thật, script 14 sinh 22/11/2026 |
-| `data/luu_luong.geojson` (14), `vet_lu.geojson` (61), `sat_lo.geojson` (30 đoạn) | Dữ liệu thật, script 14 sinh 22/11/2026 |
-| `data/vung_han_che_kt.geojson` (126 vùng hạn chế 1) | Dữ liệu thật, script 14 sinh 01/12/2026 |
 
-Dữ liệu mô phỏng do `scripts/00_tao_du_lieu_mau.py` sinh ra, mỗi đối tượng mang
-trường `nguon_dl` ghi rõ điều đó.
+**Dữ liệu thật:**
+
+| Lớp | Nguồn |
+|---|---|
+| `ranh_gioi_tinh`, `ranh_gioi_xa` (65 xã), `data/nen/*` | Ranh giới, nền quốc gia (script 01, 02, 04) |
+| `luu_vuc` (18), `song_suoi` (191), `khai_thac` (120), `xa_thai` (49), `ao_ho` (51 hồ khai thác kiểu cũ) | Bộ kiểm kê `CSDL/dulieu_thuc`, script 05, nạp 10/11/2026 |
+| `quan_trac` (15 trạm) | 9 trạm KTTV quốc gia (MapInfo) + 6 trạm QTQG |
+| `quan_trac_ndd` (28 lỗ khoan) | CSDL QTQG, script 08, sinh 27/10/2026 |
+| `ao_ho_khong_san_lap` (200), `quan_trac_dia_phuong` (111 vị trí WQI), `luu_luong` (14), `vet_lu` (61), `sat_lo` (30 đoạn) | Bộ MapInfo bổ sung, script 14, sinh 22/11/2026 |
+| `vung_han_che_kt` (126 vùng hạn chế 1) | Bộ MapInfo VUNG_HCKT, script 14, sinh 01/12/2026 |
+| Tab Quan trắc ở `CHE_DO=that` | CSDL QTQG, trực tiếp qua `backend/` |
+
+Mỗi đối tượng mang trường `nguon_dl` ghi rõ nguồn.
 
 Dải cảnh báo nền vàng ở đầu `index.html` và `pages/thong-ke.html` **đã được gỡ
 ngày 13/11/2026 theo quyết định của chủ đầu tư**, vì nó chiếm nhiều chỗ khi mở
@@ -685,9 +737,12 @@ Bộ ký hiệu trong `assets/ky_hieu/` được sao sẵn ở dạng SVG. Muố
 bộ `.qml` của QGIS đặt ở `CSDL/symbol_QGIS/` rồi chạy `scripts/06_tao_ky_hieu.py`;
 thiếu thư mục đó thì script in thông báo và không ghi đè danh mục đang có.
 
-Bộ kiểm kê thật ở `CSDL/SD_TLTT_DTHT_XA_THAI` (MapInfo TAB) hiện **chưa được nạp**
-vì mới có phạm vi Khánh Hòa cũ, thiếu Ninh Thuận cũ. Người dùng sẽ lọc các lớp cần
-dùng vào `data_goc/` khi có đủ; khi đó mới viết `05_chuan_hoa_chuyen_de.py`.
+Bộ `CSDL/SD_TLTT_DTHT_XA_THAI` (MapInfo TAB) vẫn **chưa được nạp** vì mới có
+phạm vi Khánh Hòa cũ, thiếu Ninh Thuận cũ. Các lớp kiểm kê đang hiện trên trang
+lấy từ bộ khác, `CSDL/dulieu_thuc`, qua `scripts/05_chuan_hoa_chuyen_de.py`.
+
+Lớp sức chịu tải `doan_song` và `data/realtime.json` vẫn là mô phỏng, cần thay
+bằng kết quả đánh giá và nguồn quan trắc chính thức.
 
 ## Hệ quy chiếu của các nguồn dữ liệu
 

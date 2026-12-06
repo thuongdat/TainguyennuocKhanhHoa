@@ -10,8 +10,14 @@
 /* Dung sai nhap chuot, tinh bang pixel tren man hinh */
 var DUNG_SAI_PX = 10;
 
-/* Danh sach doi tuong trung o lan nhap gan nhat */
+/* Danh sach doi tuong dang nam trong o tha xuong ben phai: doi tuong trung
+   o lan nhap gan nhat, ket qua loc, hoac cac dong cua bang */
 var KET_QUA_TRUNG = [];
+
+/* Danh sach do den tu dau: 'nhap' (nhap tren ban do), 'loc' (ket qua loc),
+   'bang' (bam mot dong cua bang), 'khung' (keo khung), 'vong' (ban kinh),
+   'tim' (o tim kiem). Chi doi cau chu tren o tha xuong. */
+var NGUON_CHI_TIET = 'nhap';
 
 /* Doi tuong bieu do Chart.js dang hien, can huy truoc khi ve cai moi */
 var bieu_do_hien_tai = null;
@@ -26,7 +32,7 @@ function truy_van_tai_diem(latlng) {
     var l = LOP[ma_lop];
     if (!l || l.loi || !l.hien || l.dn.khong_truy_van) return;
 
-    l.doi_tuong.filter(qua_bo_loc).forEach(function (dt) {
+    l.doi_tuong.filter(dt_dang_hien).forEach(function (dt) {
       var kq = kiem_tra_trung(dt, latlng, l.dn);
       if (!kq) return;
       ket_qua.push({
@@ -45,16 +51,15 @@ function truy_van_tai_diem(latlng) {
     return a.uu_tien - b.uu_tien || a.khoang_cach - b.khoang_cach;
   });
 
-  KET_QUA_TRUNG = ket_qua;
-
   if (ket_qua.length === 0) {
-    dong_chi_tiet();
+    bo_chon();
     hien_mach_bao('Không có đối tượng nào tại vị trí nhấp. '
                 + 'Thử nhấp gần hơn hoặc bật thêm lớp dữ liệu.', 3000);
     return;
   }
 
-  hien_chi_tiet(ket_qua, 0);
+  /* Cac doi tuong trung diem nhap duoc chon: to mau, dua vao bang */
+  chon_doi_tuong(ket_qua, 'nhap');
 }
 
 /* --------------------------------------------------------------------------
@@ -170,20 +175,32 @@ function trong_vong(diem, vong) {
 /* --------------------------------------------------------------------------
    Hien thi bang thong tin ben phai
    -------------------------------------------------------------------------- */
-function hien_chi_tiet(danh_sach, vi_tri_chon) {
+function hien_chi_tiet(danh_sach, vi_tri_chon, nguon) {
+  nguon = nguon || 'nhap';
+  KET_QUA_TRUNG = danh_sach;
+  NGUON_CHI_TIET = nguon;
   document.getElementById('huong-dan-click').hidden = true;
 
   var o_chon = document.getElementById('chon-doi-tuong');
   var o_select = document.getElementById('danh-sach-trung');
 
-  /* Danh sach tha xuong chi hien khi mot diem nhap trung nhieu doi tuong */
+  /* Danh sach tha xuong chi hien khi co nhieu doi tuong duoc chon cung luc */
   if (danh_sach.length > 1) {
-    document.getElementById('so-doi-tuong-trung').textContent = danh_sach.length;
+    var so = '<strong>' + danh_sach.length.toLocaleString('vi-VN') + '</strong>';
+    document.getElementById('nhan-danh-sach-trung').innerHTML =
+        nguon === 'loc'   ? 'Có ' + so + ' đối tượng thỏa điều kiện lọc'
+      : nguon === 'bang'  ? 'Bảng đang liệt kê ' + so + ' đối tượng'
+      : nguon === 'khung' ? 'Đã chọn ' + so + ' đối tượng trong khung'
+      : nguon === 'vong'  ? 'Đã chọn ' + so + ' đối tượng trong bán kính'
+      : 'Tìm thấy ' + so + ' đối tượng tại vị trí nhấp';
     o_select.innerHTML = '';
     danh_sach.forEach(function (r, i) {
       var opt = document.createElement('option');
       opt.value = String(i);
-      opt.textContent = r.ten + '  —  ' + r.ten_lop;
+      /* Ket qua loc va dong bang danh so theo STT cua bang */
+      opt.textContent = (nguon === 'loc' || nguon === 'bang')
+        ? (i + 1) + '. ' + r.ten
+        : r.ten + '  —  ' + r.ten_lop;
       o_select.appendChild(opt);
     });
     o_select.value = String(vi_tri_chon);
@@ -271,6 +288,12 @@ function dung_html_chi_tiet(ma_lop, dt) {
     if (gt === null) return;
     html += '<tr><th>' + tr.ten + '</th><td>' + gt + '</td></tr>';
   });
+  /* Xa/phuong tinh trong trinh duyet tu ranh gioi 65 xa moi (nhiem_vu.js).
+     Truong xa_phuong cua du lieu goc co the van ghi ten xa cu. */
+  if (dt.ma_xa && dt.ma_xa.length) {
+    html += '<tr><th>Xã/phường (theo ranh giới 2025)</th><td>'
+          + dt.ma_xa.map(ten_xa_theo_ma).join(', ') + '</td></tr>';
+  }
   html += '</tbody></table></div>';
 
   /* ----- Canh bao giay phep sap het han ----- */

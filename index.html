@@ -29,7 +29,7 @@
     </svg>
     <div class="dau-trang__chu">
       <h1 data-tinh="ten_he_thong">Tài nguyên nước</h1>
-      <p>Hệ thống WebGIS tài nguyên nước, thủy lợi và đê điều</p>
+      <p>WebGIS kiểm kê tài nguyên nước mặt</p>
     </div>
   </div>
 
@@ -37,7 +37,10 @@
     <a href="#" class="dang-chon" data-trang="ban-do">Bản đồ</a>
     <a href="pages/quan-trac.html" data-trang="quan-trac">Quan trắc</a>
     <a href="pages/thong-ke.html" data-trang="thong-ke">Thống kê</a>
-    <a href="#" data-trang="canh-bao">
+    <!-- Muc Canh bao an tren trang ban do: moi canh bao deu tro toi lop suc
+         chiu tai va tram quan trac, hai lop nay chua dua len trang kiem ke.
+         Giu the de realtime.js van tim thay #so-canh-bao. -->
+    <a href="#" data-trang="canh-bao" hidden>
       Cảnh báo <span class="huy-hieu" id="so-canh-bao" hidden>0</span>
     </a>
     <a href="#" data-trang="huong-dan">Hướng dẫn</a>
@@ -53,6 +56,10 @@
             aria-label="Đổi nền sáng tối">&#9681;</button>
   </div>
 </header>
+
+<!-- ======================= THANH 5 NHIỆM VỤ KIỂM KÊ =======================
+     Cac nut sinh tu CAU_HINH.nhom_lop (loai 'nhiem_vu'), xem nhiem_vu.js -->
+<nav class="thanh-nhiem-vu" id="thanh-nhiem-vu" aria-label="Nhiệm vụ kiểm kê"></nav>
 
 <!-- ======================= NỘI DUNG ======================= -->
 <main class="than-trang">
@@ -71,22 +78,30 @@
       </section>
 
       <section class="khoi">
-        <h3 class="khoi__ten">Lớp chuyên đề</h3>
+        <h3 class="khoi__ten">Lớp thông tin</h3>
         <div id="cay-lop" class="cay-lop"></div>
       </section>
 
       <section class="khoi">
-        <h3 class="khoi__ten">Bộ lọc nhanh</h3>
+        <h3 class="khoi__ten">Tìm kiếm và lọc</h3>
+        <label class="nhan-nho" for="loc-loai">Loại đối tượng</label>
+        <select id="loc-loai"></select>
+
+        <label class="nhan-nho" for="loc-tu-khoa">Tên đối tượng</label>
+        <input type="text" id="loc-tu-khoa" placeholder="Nhập một phần tên">
+
+        <label class="nhan-nho" for="loc-xa">Xã, phường</label>
+        <select id="loc-xa">
+          <option value="">Tất cả xã, phường</option>
+        </select>
+
         <label class="nhan-nho" for="loc-luu-vuc">Lưu vực sông</label>
         <select id="loc-luu-vuc">
           <option value="">Tất cả lưu vực</option>
         </select>
 
-        <label class="nhan-nho" for="loc-tu-khoa">Từ khóa trong tên</label>
-        <input type="text" id="loc-tu-khoa" placeholder="Nhập một phần tên đối tượng">
-
         <div class="hang-nut">
-          <button class="nut nut--chinh" id="ap-dung-loc">Áp dụng</button>
+          <button class="nut nut--chinh" id="ap-dung-loc">Lọc</button>
           <button class="nut" id="xoa-loc">Xóa lọc</button>
         </div>
         <p class="ghi-chu-nho" id="ket-qua-loc"></p>
@@ -106,6 +121,7 @@
     <div class="thanh-cong-cu-noi">
       <button class="nut-cc" id="cc-toan-tinh" title="Về toàn tỉnh">&#8962;</button>
       <button class="nut-cc" id="cc-do-khoang-cach" title="Đo khoảng cách">&#8596;</button>
+      <button class="nut-cc" id="cc-chon-khung" title="Chọn đối tượng bằng cách kéo khung">&#11034;</button>
       <button class="nut-cc" id="cc-chon-ban-kinh" title="Chọn đối tượng theo bán kính">&#9711;</button>
       <button class="nut-cc" id="cc-toa-do" title="Xem toạ độ điểm">&#10010;</button>
     </div>
@@ -145,16 +161,14 @@
         </svg>
         <p><strong>Nhấp vào một đối tượng trên bản đồ</strong></p>
         <p class="ghi-chu-nho">
-          Nếu điểm nhấp trúng nhiều đối tượng, một danh sách thả xuống sẽ hiện ra
-          để bạn chọn đối tượng cần xem.
+          hoặc dùng khối <em>Tìm kiếm và lọc</em> bên trái. Khi có nhiều đối tượng
+          được chọn, một danh sách thả xuống sẽ hiện ra để bạn chọn đối tượng cần xem.
         </p>
       </div>
 
       <!-- Danh sách thả xuống khi một điểm nhấp trúng nhiều đối tượng -->
       <div class="chon-doi-tuong" id="chon-doi-tuong" hidden>
-        <label class="nhan-nho" for="danh-sach-trung">
-          Tìm thấy <strong id="so-doi-tuong-trung">0</strong> đối tượng tại vị trí nhấp
-        </label>
+        <label class="nhan-nho" for="danh-sach-trung" id="nhan-danh-sach-trung"></label>
         <select id="danh-sach-trung"></select>
       </div>
 
@@ -167,13 +181,16 @@
 <section class="khu-bang" id="khu-bang">
   <div class="khu-bang__dau">
     <button class="nut-mo-bang" id="mo-bang" aria-expanded="false">
-      <span class="mui" id="mui-bang">&#9650;</span> Bảng thuộc tính
+      <span class="mui" id="mui-bang">&#9650;</span> Bảng kết quả
     </button>
     <select id="bang-chon-lop" aria-label="Chọn lớp để xem bảng"></select>
     <span class="ghi-chu-nho" id="bang-tom-tat"></span>
     <div class="khu-bang__nut">
       <button class="nut" id="xuat-csv">Xuất CSV</button>
       <button class="nut" id="xuat-geojson">Xuất GeoJSON</button>
+      <button class="nut" id="bo-chon" hidden title="Bỏ chọn, bảng trở về liệt kê toàn bộ lớp">Bỏ chọn</button>
+      <button class="nut nut--chinh" id="to-map" disabled
+              title="Phóng bản đồ tới các đối tượng đang có trong bảng">To map</button>
     </div>
   </div>
   <div class="khu-bang__than" id="khu-bang-than">
@@ -223,6 +240,8 @@
 <script src="assets/js/identify.js"></script>
 <script src="assets/js/xuat_tep.js"></script>
 <script src="assets/js/table.js"></script>
+<script src="assets/js/chon_doi_tuong.js"></script>
+<script src="assets/js/nhiem_vu.js"></script>
 <script src="assets/js/realtime.js"></script>
 <script src="assets/js/app.js"></script>
 </body>

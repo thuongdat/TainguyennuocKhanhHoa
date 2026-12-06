@@ -7,7 +7,7 @@ var ban_do = null;              /* doi tuong Leaflet Map */
 var lop_nen_dang_dung = null;   /* lop tile dang hien */
 var ma_nen_dang_dung = null;    /* ma nen dang chon, ke ca nen vector */
 var nhom_ve_phu = null;         /* nhom chua hinh ve tam: do khoang cach, vong chon */
-var cong_cu_dang_bat = null;    /* 'do_khoang_cach' | 'chon_ban_kinh' | 'toa_do' | null */
+var cong_cu_dang_bat = null;    /* 'do_khoang_cach' | 'chon_ban_kinh' | 'chon_khung' | 'toa_do' | null */
 
 /* --------------------------------------------------------------------------
    Khoi tao ban do
@@ -289,6 +289,7 @@ function bat_tat_cong_cu(ten_cong_cu, id_nut) {
 
   if (ten_cong_cu === 'do_khoang_cach') bat_dau_do_khoang_cach();
   if (ten_cong_cu === 'chon_ban_kinh') bat_dau_chon_ban_kinh();
+  if (ten_cong_cu === 'chon_khung') bat_dau_chon_khung();   /* chon_doi_tuong.js */
   if (ten_cong_cu === 'toa_do') bat_dau_xem_toa_do();
 }
 
@@ -298,6 +299,7 @@ function huy_cong_cu() {
   ban_do.off('click', xu_ly_click_ban_kinh);
   ban_do.off('mousemove', xu_ly_move_ban_kinh);
   ban_do.off('click', xu_ly_click_toa_do);
+  huy_chon_khung();
   nhom_ve_phu.clearLayers();
   diem_do = [];
   duong_do = null;

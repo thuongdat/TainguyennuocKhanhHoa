@@ -8,8 +8,10 @@ var LOP = {};
 /* Chi muc tim kiem: danh sach phang moi doi tuong de tra cuu nhanh */
 var CHI_MUC_TIM = [];
 
-/* Bo loc dang ap dung */
-var BO_LOC = { ma_luu_vuc: '', tu_khoa: '' };
+/* Dieu kien loc dang nhap o khoi Tim kiem va loc. Loc KHONG an doi tuong
+   tren ban do: doi tuong cua lop ma_lop thoa dieu kien duoc CHON (to mau,
+   dua vao bang), xem chon_doi_tuong.js. */
+var BO_LOC = { ma_lop: '', ma_luu_vuc: '', ma_xa: '', tu_khoa: '' };
 
 /* --------------------------------------------------------------------------
    Nap toan bo lop du lieu
@@ -17,14 +19,17 @@ var BO_LOC = { ma_luu_vuc: '', tu_khoa: '' };
 function nap_tat_ca_lop() {
   /* Moi tinh mot khac: tinh moi lap co the chi co lop ranh gioi. Chi nap
      nhung lop duoc liet ke trong tinh/<ma>.json. */
-  var cac_ma = Object.keys(CAU_HINH.lop).filter(lop_co_san);
+  /* Trang ban do chi nap lop nen va lop thuoc 5 nhiem vu, xem nhom_lop
+     trong config.js. Lop thuoc nhom 'an' khong duoc tai ve. */
+  var cac_ma = Object.keys(CAU_HINH.lop).filter(function (ma) {
+    return lop_co_san(ma) && lop_tren_ban_do(ma);
+  });
   var cac_viec = cac_ma.map(function (ma) { return nap_mot_lop(ma); });
   return Promise.all(cac_viec).then(function () {
+    gan_xa_cho_doi_tuong();
     dung_chi_muc_tim();
     dung_bo_loc_luu_vuc();
-    dung_cay_lop();
-    dung_chu_giai();
-    dung_chon_lop_bang();
+    dung_bo_loc_xa();
   });
 }
 
@@ -41,12 +46,16 @@ function nap_mot_lop(ma_lop) {
     .then(function (gj) {
       LOP[ma_lop].geojson = gj;
       LOP[ma_lop].doi_tuong = (gj.features || []).map(function (f, i) {
-        return {
+        var dt = {
           ma_lop: ma_lop,
           chi_so: i,
           thuoc_tinh: f.properties || {},
           hinh_hoc: f.geometry,
         };
+        /* Lop khai bao zoom_min_doi_tuong (song suoi theo cap) thi moi doi
+           tuong co muc zoom bat dau hien rieng */
+        if (dn.zoom_min_doi_tuong) dt.zoom_min = dn.zoom_min_doi_tuong(dt.thuoc_tinh);
+        return dt;
       });
       ve_lop(ma_lop);
     })
@@ -67,7 +76,7 @@ function ve_lop(ma_lop) {
 
   if (l.nhom) { ban_do.removeLayer(l.nhom); l.nhom = null; }
 
-  var danh_sach_ve = l.doi_tuong.filter(qua_bo_loc);
+  var danh_sach_ve = l.doi_tuong.filter(dt_dang_hien);
   l.so_hien = danh_sach_ve.length;
 
   var nhom = L.featureGroup([], { pane: 'pane-' + ma_lop });
@@ -127,6 +136,20 @@ function tao_hinh_leaflet(dt, dn, rt) {
   );
 }
 
+/* Doi tuong co duoc ve o muc zoom hien tai khong. Doi tuong khong duoc ve
+   thi cung khong nhap trung, khong lot vao keo khung hay ban kinh. */
+function dt_dang_hien(dt) {
+  return !dt.zoom_min || ban_do.getZoom() >= dt.zoom_min;
+}
+
+/* Goi khi zoom xong: ve lai cac lop an/hien doi tuong theo zoom */
+function cap_nhat_lop_theo_zoom() {
+  Object.keys(LOP).forEach(function (ma_lop) {
+    var l = LOP[ma_lop];
+    if (!l.loi && l.dn.zoom_min_doi_tuong) ve_lop(ma_lop);
+  });
+}
+
 /* Chi hien nhan khi da zoom du gan, tranh roi mat */
 function cap_nhat_hien_nhan() {
   var hien = ban_do.getZoom() >= 10;
@@ -154,11 +177,14 @@ function dung_cay_lop() {
   hop.innerHTML = '';
 
   CAU_HINH.nhom_lop.forEach(function (nhom) {
+    /* Cay lop chi hien nhom nen va nhom cua nhiem vu dang chon */
+    if (nhom.loai === 'an') return;
+    if (nhom.loai === 'nhiem_vu' && nhom.ma !== NHIEM_VU_HIEN_HANH) return;
     /* Nhom nao khong con lop nao thuoc tinh nay thi khong hien */
     if (!nhom.lop.some(lop_co_san)) return;
 
     var khoi = document.createElement('div');
-    khoi.className = 'nhom-lop' + (nhom.mo ? '' : ' dong');
+    khoi.className = 'nhom-lop';
 
     var dau = document.createElement('div');
     dau.className = 'nhom-lop__dau';
@@ -287,8 +313,11 @@ function dung_chu_giai() {
 /* --------------------------------------------------------------------------
    Bo loc
    -------------------------------------------------------------------------- */
-function qua_bo_loc(dt) {
+/* Doi tuong (cua lop dang loc) co thoa cac dieu kien dang nhap khong */
+function khop_bo_loc(dt) {
   var tt = dt.thuoc_tinh;
+
+  if (BO_LOC.ma_xa && (dt.ma_xa || []).indexOf(BO_LOC.ma_xa) < 0) return false;
 
   if (BO_LOC.ma_luu_vuc) {
     /* Lop luu vuc tu loc bang chinh ma cua no */
@@ -316,34 +345,44 @@ function dung_bo_loc_luu_vuc() {
   });
 }
 
-function ap_dung_loc() {
+/* Doc dieu kien loc tu giao dien.
+   chon_ket_qua = true (bam Loc): cac doi tuong thoa dieu kien duoc chon, to
+   mau tren ban do, bang liet ke chung va ben phai hien doi tuong STT 1 kem
+   danh sach tha xuong (yeu cau: nhieu doi tuong duoc chon thi hien doi
+   tuong dau tien). chon_ket_qua = false (doi loai, xoa loc): bo chon, bang
+   tro ve liet ke toan bo lop. */
+function ap_dung_loc(chon_ket_qua) {
+  BO_LOC.ma_lop = document.getElementById('loc-loai').value;
   BO_LOC.ma_luu_vuc = document.getElementById('loc-luu-vuc').value;
+  BO_LOC.ma_xa = document.getElementById('loc-xa').value;
   BO_LOC.tu_khoa = bo_dau(document.getElementById('loc-tu-khoa').value.trim());
 
-  Object.keys(LOP).forEach(function (ma_lop) { ve_lop(ma_lop); });
-  ve_lai_bang();
-
-  var tong = 0, tong_tat_ca = 0;
-  Object.keys(LOP).forEach(function (ma) {
-    if (LOP[ma].loi) return;
-    tong += LOP[ma].so_hien || 0;
-    tong_tat_ca += LOP[ma].doi_tuong.length;
-  });
-
   var o_kq = document.getElementById('ket-qua-loc');
-  if (!BO_LOC.ma_luu_vuc && !BO_LOC.tu_khoa) {
-    o_kq.textContent = '';
-  } else {
-    o_kq.textContent = 'Còn ' + tong.toLocaleString('vi-VN') + ' trên tổng '
-                     + tong_tat_ca.toLocaleString('vi-VN') + ' đối tượng.';
+  o_kq.textContent = '';
+  var l = LOP[BO_LOC.ma_lop];
+  if (!chon_ket_qua || !l || l.loi) { bo_chon(); return; }
+
+  var khop = l.doi_tuong.filter(khop_bo_loc);
+  var co_dieu_kien = BO_LOC.ma_luu_vuc || BO_LOC.ma_xa || BO_LOC.tu_khoa;
+  o_kq.textContent = co_dieu_kien
+    ? 'Có ' + khop.length.toLocaleString('vi-VN') + ' trên tổng '
+      + l.doi_tuong.length.toLocaleString('vi-VN') + ' đối tượng thỏa điều kiện lọc.'
+    : 'Không có điều kiện lọc: chọn toàn bộ '
+      + l.doi_tuong.length.toLocaleString('vi-VN') + ' đối tượng.';
+
+  if (khop.length === 0) {
+    bo_chon();
+    hien_mach_bao('Không có đối tượng nào thỏa điều kiện lọc.', 3000);
+    return;
   }
-  dong_chi_tiet();
+  chon_doi_tuong(khop.map(tham_chieu_doi_tuong), 'loc');
 }
 
 function xoa_loc() {
   document.getElementById('loc-luu-vuc').value = '';
+  document.getElementById('loc-xa').value = '';
   document.getElementById('loc-tu-khoa').value = '';
-  ap_dung_loc();
+  ap_dung_loc(false);
 }
 
 /* --------------------------------------------------------------------------
@@ -387,6 +426,12 @@ function di_den_doi_tuong(ma_lop, chi_so) {
   var dt = l.doi_tuong[chi_so];
   if (!dt) return;
 
+  /* Doi tuong thuoc nhiem vu khac thi chuyen sang nhiem vu do truoc */
+  var nhom = nhom_cua_lop(ma_lop);
+  if (nhom && nhom.loai === 'nhiem_vu' && nhom.ma !== NHIEM_VU_HIEN_HANH) {
+    chon_nhiem_vu(nhom.ma);
+  }
+
   /* Bat lop neu dang tat, de nguoi dung thay duoc doi tuong */
   if (!l.hien) {
     var hop_chon = document.getElementById('chon-' + ma_lop);
@@ -397,16 +442,15 @@ function di_den_doi_tuong(ma_lop, chi_so) {
   var tam = tam_hinh_hoc(dt.hinh_hoc);
   if (dt.hinh_hoc.type === 'Point') {
     ban_do.setView(tam, Math.max(ban_do.getZoom(), 13));
-  } else if (dt.hinh) {
-    var pv = dt.hinh.getBounds ? dt.hinh.getBounds() : null;
-    if (pv && pv.isValid()) ban_do.fitBounds(pv, { padding: [50, 50], maxZoom: 14 });
-    else ban_do.setView(tam, 13);
   } else {
-    ban_do.setView(tam, 12);
+    var dinh = [];
+    thu_thap_toa_do(dt.hinh_hoc.coordinates, dinh);
+    var pv = L.latLngBounds(dinh.map(function (p) { return [p[1], p[0]]; }));
+    if (pv.isValid()) ban_do.fitBounds(pv, { padding: [50, 50], maxZoom: 14 });
+    else ban_do.setView(tam, 13);
   }
 
-  hien_chi_tiet([{ ma_lop: ma_lop, chi_so: chi_so }], 0);
-  nhay_sang_doi_tuong(dt);
+  chon_doi_tuong([tham_chieu_doi_tuong(dt)], 'tim');
 }
 
 /* Lam noi bat tam thoi mot doi tuong vua duoc chon */
@@ -434,84 +478,33 @@ function nhay_sang_doi_tuong(dt) {
 function liet_ke_trong_vong(tam, ban_kinh) {
   var ket_qua = [];
 
-  Object.keys(LOP).forEach(function (ma_lop) {
-    var l = LOP[ma_lop];
-    if (l.loi || !l.hien || l.dn.khong_truy_van) return;
-    l.doi_tuong.filter(qua_bo_loc).forEach(function (dt) {
+  /* Chi xet lop chuyen de cua cac nhiem vu, khong xet ranh gioi xa: vong
+     nao cung nam trong mot vai xa nen danh sach se lan toan xa */
+  cac_lop_chon_duoc().forEach(function (ma_lop) {
+    LOP[ma_lop].doi_tuong.filter(dt_dang_hien).forEach(function (dt) {
       var tam_dt = tam_hinh_hoc(dt.hinh_hoc);
       if (!tam_dt) return;
       var kc = tam.distanceTo(tam_dt);
       if (kc <= ban_kinh) {
-        ket_qua.push({
-          ma_lop: ma_lop, ten_lop: l.dn.ten, chi_so: dt.chi_so,
-          ten: nhan_doi_tuong(ma_lop, dt.thuoc_tinh), khoang_cach: kc,
-        });
+        var r = tham_chieu_doi_tuong(dt);
+        r.khoang_cach = kc;
+        ket_qua.push(r);
       }
     });
   });
 
-  ket_qua.sort(function (a, b) { return a.khoang_cach - b.khoang_cach; });
-  hien_ket_qua_vong(tam, ban_kinh, ket_qua);
-}
-
-function hien_ket_qua_vong(tam, ban_kinh, ket_qua) {
   if (ket_qua.length === 0) {
-    mo_hop_thoai('Chọn theo bán kính',
-      '<p class="ghi-chu-nho">Không có đối tượng nào thuộc các lớp đang bật '
-      + 'trong bán kính ' + dinh_dang_khoang_cach(ban_kinh) + '.</p>');
+    bo_chon();
+    hien_mach_bao('Không có đối tượng nào thuộc các lớp đang bật trong bán kính '
+                + dinh_dang_khoang_cach(ban_kinh) + '.', 3000);
     return;
   }
 
-  /* Gom nhom theo lop de de doc */
-  var theo_lop = {};
-  ket_qua.forEach(function (r) {
-    if (!theo_lop[r.ten_lop]) theo_lop[r.ten_lop] = [];
-    theo_lop[r.ten_lop].push(r);
-  });
-
-  var html = '<p class="ghi-chu-nho">Tâm ' + tam.lat.toFixed(5) + '° B, '
-           + tam.lng.toFixed(5) + '° Đ &middot; bán kính '
-           + dinh_dang_khoang_cach(ban_kinh) + ' &middot; '
-           + ket_qua.length + ' đối tượng.</p>';
-
-  Object.keys(theo_lop).forEach(function (ten_lop) {
-    html += '<div class="ct-khoi"><div class="ct-khoi__ten">' + ten_lop
-          + ' (' + theo_lop[ten_lop].length + ')</div>'
-          + '<table class="bang-thong-ke"><tbody>';
-    theo_lop[ten_lop].forEach(function (r) {
-      html += '<tr class="hang-ket-qua" data-lop="' + r.ma_lop
-            + '" data-chi-so="' + r.chi_so + '" style="cursor:pointer">'
-            + '<td>' + r.ten + '</td>'
-            + '<td class="so">' + dinh_dang_khoang_cach(r.khoang_cach) + '</td></tr>';
-    });
-    html += '</tbody></table></div>';
-  });
-
-  html += '<div class="ct-nut" style="margin-top:14px">'
-        + '<button class="nut nut--chinh" id="xuat-ket-qua-vong">Xuất danh sách ra CSV</button>'
-        + '</div>';
-
-  mo_hop_thoai('Đối tượng trong bán kính', html);
-
-  /* Nhap vao mot hang thi di den doi tuong do */
-  var cac_hang = document.querySelectorAll('#hop-thoai-than .hang-ket-qua');
-  for (var i = 0; i < cac_hang.length; i++) {
-    cac_hang[i].addEventListener('click', function () {
-      dong_hop_thoai();
-      di_den_doi_tuong(this.dataset.lop, Number(this.dataset.chiSo));
-    });
-  }
-
-  document.getElementById('xuat-ket-qua-vong')
-    .addEventListener('click', function () {
-      var cot = ['ten_lop', 'ma_doi_tuong', 'ten_doi_tuong', 'khoang_cach_m'];
-      var hang = ket_qua.map(function (r) {
-        var dt = LOP[r.ma_lop].doi_tuong[r.chi_so];
-        return [r.ten_lop, dt.thuoc_tinh[LOP[r.ma_lop].dn.khoa] || '',
-                r.ten, Math.round(r.khoang_cach)];
-      });
-      tai_ve_csv('doi_tuong_trong_ban_kinh.csv', cot, hang);
-    });
+  /* Gan truoc, roi gom theo loai hinh hoc va lop (bang moi luc mot lop) */
+  ket_qua.sort(function (a, b) { return a.khoang_cach - b.khoang_cach; });
+  chon_doi_tuong(sap_xep_ket_qua_chon(ket_qua), 'vong');
+  hien_mach_bao('Đã chọn ' + ket_qua.length + ' đối tượng trong bán kính '
+              + dinh_dang_khoang_cach(ban_kinh) + '.', 3000);
 }
 
 /* --------------------------------------------------------------------------
