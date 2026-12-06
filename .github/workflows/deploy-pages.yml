@@ -28,10 +28,10 @@ jobs:
 
     steps:
       - name: Lay ma nguon
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Cau hinh Pages
-        uses: actions/configure-pages@v5
+        uses: actions/configure-pages@v6
 
       # Chi liet ke tuong minh nhung gi can xuat ban.
       # CSDL/ va data_goc/ khong xuat ban vi rat nang.
@@ -53,10 +53,10 @@ jobs:
           echo "Tong dung luong: $(du -sh _site | cut -f1)"
 
       - name: Dong goi
-        uses: actions/upload-pages-artifact@v3
+        uses: actions/upload-pages-artifact@v5
         with:
           path: _site
 
       - name: Xuat ban
         id: xuat-ban
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5

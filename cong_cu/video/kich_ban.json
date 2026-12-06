@@ -1,0 +1,46 @@
+{
+  "giong": "vi-VN-HoaiMyNeural",
+  "toc_do": "+4%",
+  "canh": [
+    {
+      "ma": "01_mo_dau",
+      "loi": "Kính thưa Hội đồng. Sau đây là phần giới thiệu Hệ thống WebGIS tài nguyên nước tỉnh Khánh Hòa, xây dựng cho phạm vi tỉnh Khánh Hòa sau khi hợp nhất với tỉnh Ninh Thuận, có hiệu lực từ ngày một tháng bảy năm hai nghìn không trăm hai mươi lăm."
+    },
+    {
+      "ma": "02_ban_do_nen",
+      "loi": "Trang bản đồ gồm phần đầu trang, vùng nội dung và chân trang. Người dùng chọn được nhiều bản đồ nền: ảnh vệ tinh, địa hình, nền sáng, và nền địa phương dựng từ dữ liệu ranh giới, mặt nước, giao thông của tỉnh. Nút này đưa bản đồ về toàn tỉnh."
+    },
+    {
+      "ma": "03_lop_du_lieu",
+      "loi": "Các lớp chuyên đề được tổ chức theo nhóm: kiểm kê nguồn nước mặt gồm lưu vực, sông suối, ao hồ; khai thác và xả thải; quan trắc và sức chịu tải; lũ lụt, sạt lở bờ sông; và nước dưới đất. Bật lớp nào thì chú giải của lớp đó tự hiện ra."
+    },
+    {
+      "ma": "04_truy_van",
+      "loi": "Công cụ hỗ trợ ra quyết định: nhấp chuột vào bản đồ để truy vấn thuộc tính. Khi một điểm nhấp trúng nhiều đối tượng, hệ thống liệt kê tất cả trong một danh sách thả xuống, người dùng chọn đối tượng cần xem để đọc thông tin chi tiết."
+    },
+    {
+      "ma": "05_tim_loc_bang",
+      "loi": "Người dùng tìm nhanh đối tượng theo tên, lọc theo lưu vực sông, và xem bảng thuộc tính của từng lớp. Dữ liệu xuất được ra tệp CSV và GeoJSON, có mật khẩu bảo vệ."
+    },
+    {
+      "ma": "06_suc_chiu_tai",
+      "loi": "Lớp sức chịu tải thể hiện khả năng tiếp nhận nước thải của từng đoạn sông theo ba mức. Mục Cảnh báo tổng hợp các công trình cần theo dõi. Xin lưu ý, riêng lớp sức chịu tải và số đo thời gian thực trên trang bản đồ hiện là dữ liệu mô phỏng để thử nghiệm chức năng, sẽ được thay bằng kết quả đánh giá chính thức."
+    },
+    {
+      "ma": "07_du_lieu_that",
+      "loi": "Các lớp còn lại là dữ liệu thật: lưu vực, sông suối, công trình khai thác, điểm xả thải từ bộ kiểm kê của tỉnh; hai trăm hồ, ao, đầm không được san lấp; một trăm mười một vị trí quan trắc chất lượng nước, vết lũ, sạt lở bờ sông, và một trăm hai mươi sáu vùng hạn chế khai thác nước dưới đất."
+    },
+    {
+      "ma": "08_thong_ke",
+      "loi": "Trang Thống kê tổng hợp số liệu theo lưu vực sông bằng các thẻ chỉ tiêu và biểu đồ. Mỗi mục đều có nhãn ghi rõ là dữ liệu thật hay dữ liệu mô phỏng."
+    },
+    {
+      "ma": "09_quan_trac",
+      "loi": "Tab Quan trắc kết nối ở chế độ chỉ đọc với cơ sở dữ liệu Quan trắc tài nguyên nước quốc gia, hiển thị hai mươi tám lỗ khoan quan trắc nước dưới đất đang hoạt động trong tỉnh, kèm biểu đồ diễn biến số đo theo thời gian."
+    },
+    {
+      "ma": "10_ket_thuc",
+      "loi": "Hệ thống chạy trên trình duyệt, không cần cài đặt, và đã được triển khai trực tuyến. Xin trân trọng cảm ơn Hội đồng đã theo dõi."
+    }
+  ]
+}

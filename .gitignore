@@ -36,3 +36,6 @@ CSDL/
 
 # Cau hinh cuc bo cua Claude Code
 .claude/
+
+# Dau ra cua cong cu lam video gioi thieu (khung hinh ~900 MB, am thanh, MP4)
+cong_cu/video/ra/
