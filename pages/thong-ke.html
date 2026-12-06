@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Thống kê tài nguyên nước {ten}</title>
-<meta name="description" content="Trang thống kê tổng hợp về kiểm kê, khai thác, xả thải và sức chịu tải nguồn nước mặt cấp tỉnh">
+<meta name="description" content="Trang thống kê kiểm kê nguồn nước mặt cấp tỉnh theo 5 nhiệm vụ: số lượng nguồn, lượng dòng chảy, chất lượng nước, khai thác sử dụng và xả thải">
 
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><text y='26' font-size='26'>&#128200;</text></svg>">
 
@@ -35,7 +35,7 @@
   </div>
 
   <nav class="dau-trang__menu" aria-label="Điều hướng chính">
-    <a href="../index.html">&#8592; Bản đồ</a>
+    <a href="../index.html" id="lien-ket-ban-do">&#8592; Bản đồ</a>
     <a href="#" class="dang-chon">Thống kê</a>
   </nav>
 
@@ -51,6 +51,10 @@
   </div>
 </header>
 
+<!-- ======================= THANH 5 NHIỆM VỤ =======================
+     Cac nut sinh tu CAU_HINH.nhom_lop, xem dung_thanh_tab() trong thong-ke.js -->
+<nav class="thanh-nhiem-vu" id="thanh-nhiem-vu" aria-label="Nhiệm vụ kiểm kê" hidden></nav>
+
 <!-- ======================= NỘI DUNG ======================= -->
 <main class="khung-tk">
 
@@ -61,52 +65,88 @@
 
   <div id="noi-dung-tk" hidden>
 
-    <!-- ----- Thẻ chỉ tiêu ----- -->
-    <section class="the-so muc-tk" id="hang-kpi"
-             data-can-lop="khai_thac xa_thai"></section>
+    <!-- Moi tab ung voi mot nhom loai "nhiem_vu" trong CAU_HINH.nhom_lop
+         (config.js), cung 5 nhiem vu voi thanh nut cua trang ban do. -->
 
-    <!-- ----- Khai thác và xả thải ----- -->
-    <div class="muc-tk" data-can-lop="khai_thac xa_thai luu_vuc">
+    <!-- =============== Tab so_luong =============== -->
+    <div class="tab-tk" data-nhiem-vu="so_luong" hidden>
+
+    <!-- ----- Sông, suối và lưu vực ----- -->
+    <div class="muc-tk" data-can-lop="song_suoi luu_vuc">
     <h2 class="tk-muc">
-      Khai thác và xả thải
+      Sông, suối và lưu vực
+    </h2>
+
+    <section class="the-so" id="hang-kpi-song"></section>
+
+    <section class="hang-bieu-do">
+      <div class="khung-bieu-do">
+        <h3>Số sông, suối theo cấp</h3>
+        <p class="chu-thich-bd">Cấp I đổ ra biển, cấp II đổ vào sông cấp I, và tiếp tục như vậy.</p>
+        <div class="o-bieu-do"><canvas id="bd-song-cap"></canvas></div>
+      </div>
+
+      <div class="khung-bieu-do">
+        <h3>Sông, suối theo lưu vực</h3>
+        <p class="chu-thich-bd">Số sông, suối và tổng chiều dài (km) trong từng lưu vực.</p>
+        <div class="o-bieu-do o-bieu-do--cao"><canvas id="bd-song-luu-vuc"></canvas></div>
+      </div>
+    </section>
+    </div>
+
+    <!-- ----- Hồ, ao, đầm không được san lấp ----- -->
+    <div class="muc-tk" data-can-lop="ao_ho_khong_san_lap">
+    <h2 class="tk-muc">
+      Hồ, ao, đầm không được san lấp
+    </h2>
+
+    <section class="the-so" id="hang-kpi-ho"></section>
+
+    <section class="hang-bieu-do">
+      <div class="khung-bieu-do">
+        <h3>Số hồ, ao, đầm theo lưu vực</h3>
+        <p class="chu-thich-bd">Lưu vực gán theo vị trí của hồ.</p>
+        <div class="o-bieu-do o-bieu-do--cao"><canvas id="bd-ho-luu-vuc"></canvas></div>
+      </div>
+
+      <div class="khung-bieu-do">
+        <h3>Dung tích toàn bộ theo lưu vực</h3>
+        <p class="chu-thich-bd">Đơn vị triệu m³. Hồ không ghi dung tích thì không được cộng.</p>
+        <div class="o-bieu-do o-bieu-do--cao"><canvas id="bd-ho-dung-tich"></canvas></div>
+      </div>
+    </section>
+    </div>
+
+    </div>
+
+    <!-- =============== Tab dong_chay =============== -->
+    <div class="tab-tk" data-nhiem-vu="dong_chay" hidden>
+
+    <!-- ----- Lưu lượng dòng chảy ----- -->
+    <div class="muc-tk" data-can-lop="luu_luong">
+    <h2 class="tk-muc">
+      Lưu lượng dòng chảy
     </h2>
 
     <section class="hang-bieu-do">
       <div class="khung-bieu-do">
-        <h3>Khai thác và xả thải theo lưu vực</h3>
-        <p class="chu-thich-bd">Đơn vị m³/ngày. Khai thác là lưu lượng quy đổi từ bảng kiểm kê (lưu lượng tưới m³/s nhân 86.400 cộng lưu lượng sản xuất và mục đích khác).</p>
-        <div class="o-bieu-do"><canvas id="bd-luu-vuc"></canvas></div>
+        <h3>Tổng lượng dòng chảy năm tại các điểm tính</h3>
+        <p class="chu-thich-bd">Đơn vị triệu m³, chia theo mùa mưa và mùa khô.</p>
+        <div class="o-bieu-do o-bieu-do--cao"><canvas id="bd-luu-luong-diem"></canvas></div>
       </div>
 
       <div class="khung-bieu-do">
-        <h3>Cơ cấu khai thác theo loại hình</h3>
-        <p class="chu-thich-bd">Theo lưu lượng khai thác quy đổi, đơn vị m³/ngày.</p>
-        <div class="o-bieu-do"><canvas id="bd-loai-hinh"></canvas></div>
+        <h3>Phân phối dòng chảy trong năm</h3>
+        <p class="chu-thich-bd">Tỷ lệ lượng dòng chảy từng tháng so với cả năm, trung bình các điểm tính đang chọn.</p>
+        <div class="o-bieu-do o-bieu-do--cao"><canvas id="bd-luu-luong-thang"></canvas></div>
       </div>
     </section>
+    </div>
 
     </div>
 
-    <!-- ----- Bảng công trình khai thác ----- -->
-    <div class="muc-tk" data-can-lop="khai_thac">
-    <h2 class="tk-muc">
-      Danh sách công trình khai thác
-    </h2>
-
-    <section class="khung-bang-tk">
-      <div class="khung-bang-tk__dau">
-        <span class="ghi-chu-nho" id="tom-tat-bang"></span>
-        <button class="nut nut--chinh" id="xuat-bang">Xuất CSV</button>
-      </div>
-      <div class="khung-bang-tk__than">
-        <table class="bang-tt" id="bang-khai-thac">
-          <thead></thead>
-          <tbody></tbody>
-        </table>
-      </div>
-    </section>
-
-    </div>
+    <!-- =============== Tab chat_luong =============== -->
+    <div class="tab-tk" data-nhiem-vu="chat_luong" hidden>
 
     <!-- ----- Chất lượng nước mặt (WQI) ----- -->
     <div class="muc-tk" data-can-lop="quan_trac_dia_phuong">
@@ -136,74 +176,86 @@
     </section>
     </div>
 
-    <!-- ----- Hồ, ao, đầm không được san lấp ----- -->
-    <div class="muc-tk" data-can-lop="ao_ho_khong_san_lap">
-    <h2 class="tk-muc">
-      Hồ, ao, đầm không được san lấp
-    </h2>
-
-    <section class="the-so" id="hang-kpi-ho"></section>
-
-    <section class="hang-bieu-do">
-      <div class="khung-bieu-do">
-        <h3>Số hồ, ao, đầm theo lưu vực</h3>
-        <p class="chu-thich-bd">Lưu vực gán theo vị trí của hồ.</p>
-        <div class="o-bieu-do o-bieu-do--cao"><canvas id="bd-ho-luu-vuc"></canvas></div>
-      </div>
-
-      <div class="khung-bieu-do">
-        <h3>Dung tích toàn bộ theo lưu vực</h3>
-        <p class="chu-thich-bd">Đơn vị triệu m³. Hồ không ghi dung tích thì không được cộng.</p>
-        <div class="o-bieu-do o-bieu-do--cao"><canvas id="bd-ho-dung-tich"></canvas></div>
-      </div>
-    </section>
     </div>
 
-    <!-- ----- Lưu lượng dòng chảy ----- -->
-    <div class="muc-tk" data-can-lop="luu_luong">
+    <!-- =============== Tab ktsdnm =============== -->
+    <div class="tab-tk" data-nhiem-vu="ktsdnm" hidden>
+
+    <!-- ----- Khai thác, sử dụng nước mặt ----- -->
+    <section class="the-so muc-tk" id="hang-kpi-kt" data-can-lop="khai_thac"></section>
+
+    <div class="muc-tk" data-can-lop="khai_thac luu_vuc">
     <h2 class="tk-muc">
-      Lưu lượng dòng chảy
+      Khai thác, sử dụng nước mặt
     </h2>
 
     <section class="hang-bieu-do">
       <div class="khung-bieu-do">
-        <h3>Tổng lượng dòng chảy năm tại các điểm tính</h3>
-        <p class="chu-thich-bd">Đơn vị triệu m³, chia theo mùa mưa và mùa khô.</p>
-        <div class="o-bieu-do o-bieu-do--cao"><canvas id="bd-luu-luong-diem"></canvas></div>
+        <h3>Khai thác theo lưu vực</h3>
+        <p class="chu-thich-bd">Đơn vị m³/ngày. Lưu lượng quy đổi từ bảng kiểm kê (lưu lượng tưới m³/s nhân 86.400 cộng lưu lượng sản xuất và mục đích khác).</p>
+        <div class="o-bieu-do"><canvas id="bd-kt-luu-vuc"></canvas></div>
       </div>
 
       <div class="khung-bieu-do">
-        <h3>Phân phối dòng chảy trong năm</h3>
-        <p class="chu-thich-bd">Tỷ lệ lượng dòng chảy từng tháng so với cả năm, trung bình các điểm tính đang chọn.</p>
-        <div class="o-bieu-do o-bieu-do--cao"><canvas id="bd-luu-luong-thang"></canvas></div>
+        <h3>Cơ cấu khai thác theo loại hình</h3>
+        <p class="chu-thich-bd">Theo lưu lượng khai thác quy đổi, đơn vị m³/ngày.</p>
+        <div class="o-bieu-do"><canvas id="bd-loai-hinh"></canvas></div>
       </div>
     </section>
     </div>
 
-    <!-- ----- Lũ lụt và sạt lở bờ sông ----- -->
-    <div class="muc-tk" data-can-lop="vet_lu sat_lo">
+    <!-- ----- Bảng công trình khai thác ----- -->
+    <div class="muc-tk" data-can-lop="khai_thac">
     <h2 class="tk-muc">
-      Lũ lụt và sạt lở bờ sông
+      Danh sách công trình khai thác
     </h2>
 
-    <section class="the-so" id="hang-kpi-thien-tai"></section>
+    <section class="khung-bang-tk">
+      <div class="khung-bang-tk__dau">
+        <span class="ghi-chu-nho" id="tom-tat-bang"></span>
+        <button class="nut nut--chinh" id="xuat-bang">Xuất CSV</button>
+      </div>
+      <div class="khung-bang-tk__than">
+        <table class="bang-tt" id="bang-khai-thac">
+          <thead></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+
+    </div>
+
+    </div>
+
+    <!-- =============== Tab xa_thai =============== -->
+    <div class="tab-tk" data-nhiem-vu="xa_thai" hidden>
+
+    <!-- ----- Xả thải vào nguồn nước ----- -->
+    <section class="the-so muc-tk" id="hang-kpi-xt" data-can-lop="xa_thai"></section>
+
+    <div class="muc-tk" data-can-lop="xa_thai luu_vuc">
+    <h2 class="tk-muc">
+      Xả thải vào nguồn nước
+    </h2>
 
     <section class="hang-bieu-do">
       <div class="khung-bieu-do">
-        <h3>Điểm vết lũ theo lưu vực và chiều cao</h3>
-        <p class="chu-thich-bd">Số điểm điều tra vết lũ, chia theo bậc chiều cao vết lũ.</p>
-        <div class="o-bieu-do o-bieu-do--cao"><canvas id="bd-vet-lu"></canvas></div>
+        <h3>Xả thải theo lưu vực</h3>
+        <p class="chu-thich-bd">Lưu lượng xả, đơn vị m³/ngày.</p>
+        <div class="o-bieu-do"><canvas id="bd-xt-luu-vuc"></canvas></div>
       </div>
 
       <div class="khung-bieu-do">
-        <h3>Chiều dài sạt lở theo sông</h3>
-        <p class="chu-thich-bd">Tổng chiều dài các đoạn bờ sông sạt lở, đơn vị m.</p>
-        <div class="o-bieu-do o-bieu-do--cao"><canvas id="bd-sat-lo"></canvas></div>
+        <h3>Cơ cấu xả thải theo nguồn thải</h3>
+        <p class="chu-thich-bd">Theo lưu lượng xả, đơn vị m³/ngày.</p>
+        <div class="o-bieu-do"><canvas id="bd-nguon-thai"></canvas></div>
       </div>
     </section>
     </div>
 
-    <!-- ----- Dữ liệu hành chính, nguồn thật ----- -->
+    </div>
+
+    <!-- ----- Đơn vị hành chính: nam ngoai cac tab, hien o moi tab ----- -->
     <div class="muc-tk" data-can-lop="ranh_gioi_xa">
     <h2 class="tk-muc">
       Đơn vị hành chính

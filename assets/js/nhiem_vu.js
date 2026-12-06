@@ -74,6 +74,10 @@ function chon_nhiem_vu(ma) {
 
   if (history.replaceState) history.replaceState(null, '', '#nv=' + ma);
 
+  /* Trang thong ke chia cung 5 tab: mo dung tab cua nhiem vu dang xem */
+  var lk_tk = document.querySelector('.dau-trang__menu a[data-trang="thong-ke"]');
+  if (lk_tk) lk_tk.href = 'pages/thong-ke.html#nv=' + ma;
+
   /* Bo loc va lua chon cu thuoc nhiem vu truoc, xoa di */
   document.getElementById('loc-luu-vuc').value = '';
   document.getElementById('loc-xa').value = '';

@@ -635,6 +635,15 @@ Ngày 06/12/2026, cũng theo quyết định của chủ đầu tư:
 - **Trang Thống kê bỏ mục Sức chịu tải đoạn sông và Vùng hạn chế khai thác
   nước dưới đất**: `CAC_LOP_CAN` không còn `doan_song`, `vung_han_che_kt`, hàng
   KPI còn 3 thẻ. Dữ liệu hai lớp vẫn nằm trong `data/`.
+- **Trang Thống kê chia 5 tab** giống thanh nhiệm vụ của trang Bản đồ, nút
+  sinh từ `nhom_nhiem_vu()`. Mỗi tab là một `<div class="tab-tk"
+  data-nhiem-vu="<ma>">` trong `thong-ke.html`; mục Đơn vị hành chính nằm
+  ngoài các tab nên hiện ở mọi tab. Tab đang chọn ghi vào `#nv=<ma>`, và hai
+  trang trỏ link sang nhau kèm `#nv=` để giữ nhiệm vụ đang xem. Tab Số lượng
+  nguồn có thêm thống kê sông suối và lưu vực, tab Xả thải có thêm cơ cấu
+  theo nguồn thải. Mục **Lũ lụt và sạt lở bị bỏ** (không thuộc 5 nhiệm vụ),
+  trang không tải `vet_lu`, `sat_lo` nữa. `chon_tab()` phải gọi `resize()`
+  cho biểu đồ vừa hiện: Chart.js vẽ trong khối đang ẩn có kích thước 0.
 
 ### Giao diện trên điện thoại
 
