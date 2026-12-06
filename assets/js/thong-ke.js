@@ -17,11 +17,14 @@ var MAU_PHAN_LOAI = ['#0b5e72', '#16a6c9', '#0f766e', '#7c3aed',
                      '#ea580c', '#b45309', '#64748b', '#be185d'];
 
 /* Cac lop can nap. Lop nao thieu thi bao loi ro rang thay vi hien so 0 */
+/* Khong con suc chiu tai doan song (doan_song) va vung han che khai thac
+   nuoc duoi dat (vung_han_che_kt): chu dau tu yeu cau go hai muc nay
+   ngay 06/12/2026. Hai tep du lieu van con, chi trang nay khong doc. */
 var CAC_LOP_CAN = ['luu_vuc', 'song_suoi', 'khai_thac', 'ao_ho',
-                   'xa_thai', 'doan_song', 'ranh_gioi_xa',
-                   /* Nam lop du lieu that bo sung, scripts/14 */
+                   'xa_thai', 'ranh_gioi_xa',
+                   /* Bon lop bo sung, scripts/14 */
                    'quan_trac_dia_phuong', 'ao_ho_khong_san_lap', 'luu_luong',
-                   'vet_lu', 'sat_lo', 'vung_han_che_kt'];
+                   'vet_lu', 'sat_lo'];
 
 
 /* --------------------------------------------------------------------------
@@ -204,7 +207,6 @@ function ve_tat_ca() {
   ve_kpi();
   ve_bd_luu_vuc();
   ve_bd_loai_hinh();
-  ve_bd_suc_chiu_tai();
   ve_bang_khai_thac();
   ve_muc_bo_sung();
   ve_thoi_diem();
@@ -216,7 +218,6 @@ function ve_muc_bo_sung() {
   if (DL.ao_ho_khong_san_lap) ve_muc_ho_khong_san_lap();
   if (DL.luu_luong) ve_muc_luu_luong();
   if (DL.vet_lu && DL.sat_lo) ve_muc_thien_tai();
-  if (DL.vung_han_che_kt) ve_muc_hckt();
 }
 
 
@@ -236,13 +237,13 @@ function ve_muc_wqi() {
 
   document.getElementById('hang-kpi-wqi').innerHTML = ''
     + the_kpi('Vị trí quan trắc', so(ds.length),
-              co_wqi.length + ' vị trí có WQI', '', 'that')
+              co_wqi.length + ' vị trí có WQI', '')
     + the_kpi('Rất tốt và tốt (WQI trên 75)', so(tot),
-              phan_tram_cua(tot, co_wqi.length) + ' số vị trí', 'tot', 'that')
+              phan_tram_cua(tot, co_wqi.length) + ' số vị trí', 'tot')
     + the_kpi('Trung bình (WQI 51 - 75)', so(tb),
-              phan_tram_cua(tb, co_wqi.length) + ' số vị trí', tb ? 'theodoi' : '', 'that')
+              phan_tram_cua(tb, co_wqi.length) + ' số vị trí', tb ? 'theodoi' : '')
     + the_kpi('Xấu, kém (WQI từ 50 trở xuống)', so(xau),
-              phan_tram_cua(xau, co_wqi.length) + ' số vị trí', xau ? 'xau' : 'tot', 'that');
+              phan_tram_cua(xau, co_wqi.length) + ' số vị trí', xau ? 'xau' : 'tot');
 
   var cac_loai = Object.keys(MAU_WQI);
   ve_bieu_do('bd-wqi', {
@@ -301,10 +302,10 @@ function ve_muc_ho_khong_san_lap() {
 
   document.getElementById('hang-kpi-ho').innerHTML = ''
     + the_kpi('Hồ, ao, đầm không được san lấp', so(ds.length),
-              MA_LUU_VUC_LOC ? 'trong lưu vực đang chọn' : 'trên toàn tỉnh', '', 'that')
-    + the_kpi('Tổng diện tích mặt nước', so_le(dien_tich), 'ha', '', 'that')
+              MA_LUU_VUC_LOC ? 'trong lưu vực đang chọn' : 'trên toàn tỉnh', '')
+    + the_kpi('Tổng diện tích mặt nước', so_le(dien_tich), 'ha', '')
     + the_kpi('Tổng dung tích toàn bộ', so_le(dung_tich),
-              'triệu m³ · ' + co_dung_tich + ' hồ có số liệu', '', 'that');
+              'triệu m³ · ' + co_dung_tich + ' hồ có số liệu', '');
 
   ve_bd_theo_luu_vuc('bd-ho-luu-vuc', ds, null, '#0f766e', 'hồ');
   ve_bd_theo_luu_vuc('bd-ho-dung-tich', ds, 'dung_tich_trieu_m3', '#0b5e72', 'triệu m³');
@@ -427,13 +428,13 @@ function ve_muc_thien_tai() {
 
   document.getElementById('hang-kpi-thien-tai').innerHTML = ''
     + the_kpi('Điểm điều tra vết lũ', so(vl.length),
-              MA_LUU_VUC_LOC ? 'trong lưu vực đang chọn' : 'trên toàn tỉnh', '', 'that')
+              MA_LUU_VUC_LOC ? 'trong lưu vực đang chọn' : 'trên toàn tỉnh', '')
     + the_kpi('Vết lũ cao nhất',
               cao_nhat ? so_le(cao_nhat.chieu_cao_vet_lu_m) + ' m' : '--',
               cao_nhat ? [cao_nhat.thon, cao_nhat.xa_phuong].filter(Boolean).join(', ') : '',
-              cao_nhat && cao_nhat.chieu_cao_vet_lu_m > 2 ? 'xau' : '', 'that')
-    + the_kpi('Đoạn bờ sông sạt lở', so(sl.length), 'đoạn', sl.length ? 'theodoi' : '', 'that')
-    + the_kpi('Tổng chiều dài sạt lở', so(dai), 'm', '', 'that');
+              cao_nhat && cao_nhat.chieu_cao_vet_lu_m > 2 ? 'xau' : '')
+    + the_kpi('Đoạn bờ sông sạt lở', so(sl.length), 'đoạn', sl.length ? 'theodoi' : '')
+    + the_kpi('Tổng chiều dài sạt lở', so(dai), 'm', '');
 
   /* Vet lu: cot chong theo bac chieu cao, gom theo luu vuc kiem ke */
   var cac_bac = [
@@ -497,116 +498,31 @@ function ve_muc_thien_tai() {
 
 
 /* --------------------------------------------------------------------------
-   Vung han che khai thac nuoc duoi dat
-   Cac vung chong nhau theo tang chua nuoc, nen "tong dien tich" la tong theo
-   tang, KHONG phai dien tich mat dat bi han che. Ghi ro dieu do o the so.
-   -------------------------------------------------------------------------- */
-function ve_muc_hckt() {
-  var ds = loc('vung_han_che_kt');
-  var dt = tong(ds, 'dien_tich_km2');
-  var xa = {};
-  ds.forEach(function (p) { if (p.xa_phuong) xa[p.xa_phuong] = 1; });
-  var bang_tang = gom_nhom(ds, 'tang_chua_nuoc', 'dien_tich_km2');
-  var tang = Object.keys(bang_tang).sort(function (a, b) { return bang_tang[b] - bang_tang[a]; });
-
-  document.getElementById('hang-kpi-hckt').innerHTML = ''
-    + the_kpi('Vùng hạn chế khai thác', so(ds.length),
-              MA_LUU_VUC_LOC ? 'trong lưu vực đang chọn' : 'trên toàn tỉnh', '', 'that')
-    + the_kpi('Tổng diện tích', so_le(dt) + ' km²',
-              'cộng theo tầng, các vùng có thể chồng nhau', '', 'that')
-    + the_kpi('Xã, phường có vùng hạn chế', so(Object.keys(xa).length), 'đơn vị sau sắp xếp', '', 'that')
-    + the_kpi('Tầng chứa nước', so(tang.length), tang.join(', '), '', 'that');
-
-  ve_bieu_do('bd-hckt-tang', {
-    type: 'bar',
-    data: {
-      labels: tang,
-      datasets: [{ data: tang.map(function (k) { return bang_tang[k]; }),
-                   backgroundColor: tang.map(mau_tang_chua_nuoc), borderRadius: 3 }],
-    },
-    options: tuy_chon_chung({
-      scales: {
-        x: { grid: { display: false } },
-        y: { beginAtZero: true, ticks: { callback: function (v) { return so(v); } } },
-      },
-      plugins: {
-        legend: { display: false },
-        tooltip: { callbacks: { label: function (c) {
-          var n = ds.filter(function (p) { return p.tang_chua_nuoc === c.label; }).length;
-          return so_le(c.parsed.y) + ' km² · ' + n + ' vùng';
-        } } },
-      },
-    }),
-  });
-
-  /* Dien tich theo xa, chong theo tang; chi 15 xa lon nhat cho de doc */
-  var bang_xa = gom_nhom(ds, 'xa_phuong', 'dien_tich_km2');
-  var cac_xa = Object.keys(bang_xa).sort(function (a, b) { return bang_xa[b] - bang_xa[a]; })
-                 .slice(0, 15);
-  ve_bieu_do('bd-hckt-xa', {
-    type: 'bar',
-    data: {
-      labels: cac_xa,
-      datasets: tang.map(function (t) {
-        return {
-          label: t, backgroundColor: mau_tang_chua_nuoc(t), borderRadius: 2,
-          data: cac_xa.map(function (x) {
-            return tong(ds.filter(function (p) {
-              return (p.xa_phuong || '(không rõ)') === x && p.tang_chua_nuoc === t;
-            }), 'dien_tich_km2');
-          }),
-        };
-      }),
-    },
-    options: tuy_chon_chung({
-      indexAxis: 'y',
-      scales: {
-        x: { stacked: true, beginAtZero: true },
-        y: { stacked: true, grid: { display: false }, ticks: { font: { size: 10.5 } } },
-      },
-    }),
-  });
-}
-
-
-/* --------------------------------------------------------------------------
    The chi tieu
    -------------------------------------------------------------------------- */
 function ve_kpi() {
   var kt = khai_thac_day_du();
   var xt = loc('xa_thai');
-  var ds_song = loc('doan_song');
 
   var q_khai_thac = tong(kt, 'q_khai_thac_m3_ngay');
   var q_xa = tong(xt, 'q_xa_m3_ngay');
   var so_ho = dem_ho_khai_thac();
 
-  var het_kha_nang = ds_song.filter(function (p) {
-    return p.trang_thai === 'Không còn khả năng tiếp nhận';
-  }).length;
-
   var html = ''
     + the_kpi('Khai thác nước mặt (quy đổi)',
-              so(q_khai_thac), 'm³/ngày · ' + kt.length + ' công trình', '', 'that')
+              so(q_khai_thac), 'm³/ngày · ' + kt.length + ' công trình', '')
     + the_kpi('Xả thải vào nguồn nước',
-              so(q_xa), 'm³/ngày · ' + xt.length + ' điểm xả', '', 'that')
-    + the_kpi('Đoạn sông hết khả năng tiếp nhận',
-              het_kha_nang, 'trên tổng ' + ds_song.length + ' đoạn đánh giá',
-              het_kha_nang > 0 ? 'xau' : 'tot', 'mp')
+              so(q_xa), 'm³/ngày · ' + xt.length + ' điểm xả', '')
     + the_kpi('Hồ chứa trong danh mục khai thác',
-              so(so_ho), 'trên tổng ' + kt.length + ' công trình khai thác', '', 'that');
+              so(so_ho), 'trên tổng ' + kt.length + ' công trình khai thác', '');
 
   document.getElementById('hang-kpi').innerHTML = html;
 }
 
-/* nhan_nguon: 'mp' cho du lieu mo phong, 'that' cho du lieu that, '' thi khong gan */
-function the_kpi(nhan, gia_tri, phu, trang_thai, nhan_nguon) {
-  var huy_hieu = '';
-  if (nhan_nguon === 'mp') huy_hieu = '<span class="the-mp">mô phỏng</span>';
-  else if (nhan_nguon === 'that') huy_hieu = '<span class="the-that">dữ liệu thật</span>';
-
+/* Nhan nguon "dữ liệu thật" / "mô phỏng" tren the so da go theo yeu cau
+   chu dau tu (06/12/2026); nguon goc nam o truong nguon_dl cua tung lop. */
+function the_kpi(nhan, gia_tri, phu, trang_thai) {
   return '<div class="the-so__o' + (trang_thai ? ' the-so__o--' + trang_thai : '') + '">'
-       + huy_hieu
        + '<div class="the-so__nhan">' + nhan + '</div>'
        + '<div class="the-so__gt">' + gia_tri + '</div>'
        + '<div class="the-so__phu">' + phu + '</div>'
@@ -717,52 +633,6 @@ function ve_bd_loai_hinh() {
 
 
 /* --------------------------------------------------------------------------
-   Bieu do: suc chiu tai doan song, cot chong theo luu vuc
-   -------------------------------------------------------------------------- */
-function ve_bd_suc_chiu_tai() {
-  var ds_lv = DL.luu_vuc || [];
-  var ds = DL.doan_song || [];
-  var cac_trang_thai = ['Còn khả năng tiếp nhận', 'Gần ngưỡng',
-                        'Không còn khả năng tiếp nhận'];
-  var mau_tt = [MAU.tot, MAU.theo_doi, MAU.xau];
-
-  /* Chi giu luu vuc thuc su co doan song duoc danh gia */
-  var lv_co = ds_lv.filter(function (lv) {
-    return ds.some(function (p) { return p.ma_luu_vuc === lv.ma; });
-  });
-
-  ve_bieu_do('bd-suc-chiu-tai', {
-    type: 'bar',
-    data: {
-      labels: lv_co.map(function (lv) { return lv.ten.replace('Lưu vực sông ', ''); }),
-      datasets: cac_trang_thai.map(function (tt, i) {
-        return {
-          label: tt,
-          data: lv_co.map(function (lv) {
-            return ds.filter(function (p) {
-              return p.ma_luu_vuc === lv.ma && p.trang_thai === tt;
-            }).length;
-          }),
-          backgroundColor: mau_tt[i],
-          borderRadius: 2,
-        };
-      }),
-    },
-    options: tuy_chon_chung({
-      indexAxis: 'y',
-      scales: {
-        x: { stacked: true, beginAtZero: true,
-             ticks: { precision: 0 },
-             title: { display: true, text: 'Số đoạn sông',
-                      color: lay_mau('--chu-mo', '#5c6b7a'), font: { size: 11 } } },
-        y: { stacked: true, grid: { display: false }, ticks: { font: { size: 10.5 } } },
-      },
-    }),
-  });
-}
-
-
-/* --------------------------------------------------------------------------
    Bang danh sach cong trinh khai thac
    -------------------------------------------------------------------------- */
 var COT_BANG = [
@@ -849,10 +719,10 @@ function ve_phan_hanh_chinh() {
     .join(', ');
 
   document.getElementById('hang-kpi-hc').innerHTML = ''
-    + the_kpi('Đơn vị hành chính cấp xã', xa.length, mo_ta_loai, '', 'that')
-    + the_kpi('Tổng diện tích', so_le(dien_tich), 'km²', '', 'that')
-    + the_kpi('Tổng dân số', so(dan_so), 'người', '', 'that')
-    + the_kpi('Mật độ dân số', so(Math.round(mat_do)), 'người/km²', '', 'that');
+    + the_kpi('Đơn vị hành chính cấp xã', xa.length, mo_ta_loai, '')
+    + the_kpi('Tổng diện tích', so_le(dien_tich), 'km²', '')
+    + the_kpi('Tổng dân số', so(dan_so), 'người', '')
+    + the_kpi('Mật độ dân số', so(Math.round(mat_do)), 'người/km²', '');
 
   ve_top_xa('bd-dan-so', xa, 'dan_so', '#0b5e72', 'người');
   ve_top_xa('bd-dien-tich', xa, 'dien_tich_km2', '#0f766e', 'km²');
@@ -964,10 +834,8 @@ function so_le(v) { return DINH_DANG.so_le(v) || '0'; }
 function phan_tram(v) { return DINH_DANG.phan_tram(v) || '--'; }
 
 function ve_thoi_diem() {
-  var o_qt = document.getElementById('thoi-diem-qt');
   var o_ct = document.getElementById('thoi-diem-cap-nhat');
   if (!RT || !RT.thoi_diem || !RT.so_doi_tuong) {
-    o_qt.textContent = 'chưa có số liệu';
     o_ct.textContent = '--';
     return;
   }
@@ -975,7 +843,6 @@ function ve_thoi_diem() {
   var chu = isNaN(d.getTime()) ? RT.thoi_diem
     : d.toLocaleString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric',
                                  hour: '2-digit', minute: '2-digit' });
-  o_qt.textContent = chu;
   o_ct.textContent = chu + (RT.che_do !== 'that' ? ' (mô phỏng)' : '');
 }
 

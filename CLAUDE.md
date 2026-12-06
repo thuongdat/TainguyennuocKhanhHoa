@@ -427,7 +427,8 @@ dữ liệu mô phỏng sang nguồn quan trắc thật chỉ phải sửa hàm
 ### Ba trang, dùng chung bảng màu
 
 `index.html` là trang bản đồ. `pages/thong-ke.html` là trang thống kê,
-`pages/quan-trac.html` là tab Quan trắc. Cả hai trang con nạp lại `style.css`
+`pages/quan-trac.html` là tab Quan trắc (đã gỡ khỏi menu từ 06/12/2026, chỉ mở
+bằng URL). Cả hai trang con nạp lại `style.css`
 rồi chồng thêm `thong-ke.css` (trang quan trắc chồng thêm `quan-trac.css`), nên
 mọi biến màu và lớp tiện ích như `.the-so`, `.nut`, `.bang-tt` đều dùng chung.
 Đổi bảng màu ở `style.css` là cả ba trang cùng đổi. Trang thống kê chỉ cần
@@ -619,9 +620,21 @@ Mỗi đối tượng mang trường `nguon_dl` ghi rõ nguồn.
 Dải cảnh báo nền vàng ở đầu `index.html` và `pages/thong-ke.html` **đã được gỡ
 ngày 13/11/2026 theo quyết định của chủ đầu tư**, vì nó chiếm nhiều chỗ khi mở
 trên điện thoại. Đừng thêm lại. Nguồn gốc dữ liệu vẫn thể hiện qua `nguon_dl`
-của từng đối tượng, nhãn `the-mp` / `the-that` cạnh từng thẻ số ở trang Thống
-kê và chữ "(mô phỏng)" ở chân trang. Luật CSS `.dai-thong-bao` còn giữ vì tab
-Quan trắc dùng nó để báo số đo cũ bị ẩn.
+của từng đối tượng và chữ "(mô phỏng)" ở chân trang. Luật CSS `.dai-thong-bao`
+còn giữ vì tab Quan trắc dùng nó để báo số đo cũ bị ẩn.
+
+Ngày 06/12/2026, cũng theo quyết định của chủ đầu tư:
+
+- **Gỡ nhãn "dữ liệu thật"** (và "mô phỏng") ở tiêu đề mục và thẻ số của
+  trang Thống kê; `the_kpi()` không còn tham số nguồn. Cửa sổ thông tin trang
+  Bản đồ ghi "Nguồn dữ liệu" thay cho "Dữ liệu thật". Đừng thêm lại. Luật CSS
+  `.the-that` / `.the-mp` còn giữ vì `quan_trac.js` dùng.
+- **Gỡ mục "Quan trắc" khỏi menu** của trang Bản đồ và Thống kê. Trang
+  `pages/quan-trac.html`, `backend/` và test vẫn còn, mở trực tiếp bằng URL;
+  muốn hiện lại chỉ cần thêm lại một dòng `<a>` ở hai menu.
+- **Trang Thống kê bỏ mục Sức chịu tải đoạn sông và Vùng hạn chế khai thác
+  nước dưới đất**: `CAC_LOP_CAN` không còn `doan_song`, `vung_han_che_kt`, hàng
+  KPI còn 3 thẻ. Dữ liệu hai lớp vẫn nằm trong `data/`.
 
 ### Giao diện trên điện thoại
 

@@ -321,8 +321,8 @@ function dung_html_chi_tiet(ma_lop, dt) {
           + tt.nguon_dl + '</div>';
   } else if (dn.du_lieu_that) {
     html += '<div class="ct-nguon" style="border-left-color:' + MAU.tot
-          + '"><strong>Dữ liệu thật</strong>, nhập từ shapefile ranh giới '
-          + 'hành chính trong thư mục CSDL.</div>';
+          + '"><strong>Nguồn dữ liệu:</strong> shapefile ranh giới '
+          + 'hành chính.</div>';
   }
 
   return html;
